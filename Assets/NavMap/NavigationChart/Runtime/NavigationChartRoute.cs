@@ -25,6 +25,27 @@ namespace BattleShip.Navigation
 
         public bool ContainsButton(Rect view, Vector2 pointer) => ButtonRect(view).Contains(pointer);
 
+        public bool FindEraseCandidate(Rect view, Vector2 pointer, double longitude,
+            double latitude, double pixelsPerDegree, float maxDistanceSquared,
+            out int index, out float distanceSquared)
+        {
+            index = -1;
+            distanceSquared = maxDistanceSquared;
+            for (int candidate = points.Count - 1; candidate >= 0; candidate--)
+            {
+                Vector2 position = Project(view, longitude, latitude,
+                    pixelsPerDegree, points[candidate]);
+                float candidateDistance = (pointer - position).sqrMagnitude;
+                if (candidateDistance > distanceSquared)
+                    continue;
+                index = candidate;
+                distanceSquared = candidateDistance;
+            }
+            return index >= 0;
+        }
+
+        public void EraseAt(int index) => points.RemoveAt(index);
+
         public void Load()
         {
             active = false;

@@ -10,6 +10,7 @@ namespace BattleShip.Navigation
         private static readonly Color BorderColor = new Color32(49, 43, 35, 255);
 
         private readonly List<MapMarker> markers = new List<MapMarker>();
+        private int nextMarkerNumber = 1;
         private Texture2D pencilAtlas;
         private Texture2D pencilCursor;
         private GUIStyle fallbackStyle;
@@ -22,6 +23,29 @@ namespace BattleShip.Navigation
         public bool IsActive => active;
 
         public bool ContainsButton(Rect view, Vector2 pointer) => ButtonRect(view).Contains(pointer);
+
+        public bool FindEraseCandidate(Rect view, Vector2 pointer, double longitude,
+            double latitude, double pixelsPerDegree, float maxDistanceSquared,
+            out int index, out float distanceSquared)
+        {
+            index = -1;
+            distanceSquared = maxDistanceSquared;
+            for (int candidate = markers.Count - 1; candidate >= 0; candidate--)
+            {
+                MapMarker marker = markers[candidate];
+                Vector2 position = new Vector2(
+                    view.center.x + (float)(Wrap(marker.Longitude - longitude) * pixelsPerDegree),
+                    view.center.y - (float)((marker.Latitude - latitude) * pixelsPerDegree));
+                float candidateDistance = (pointer - position).sqrMagnitude;
+                if (candidateDistance > distanceSquared)
+                    continue;
+                index = candidate;
+                distanceSquared = candidateDistance;
+            }
+            return index >= 0;
+        }
+
+        public void EraseAt(int index) => markers.RemoveAt(index);
 
         public void Deactivate()
         {
@@ -63,7 +87,7 @@ namespace BattleShip.Navigation
             if (markLatitude >= -90 && markLatitude <= 90)
             {
                 double markLongitude = Wrap(longitude + (pointer.x - view.center.x) / pixelsPerDegree);
-                markers.Add(new MapMarker(markLongitude, markLatitude, markers.Count + 1));
+                markers.Add(new MapMarker(markLongitude, markLatitude, nextMarkerNumber++));
             }
             return true;
         }

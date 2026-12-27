@@ -27,6 +27,37 @@ namespace BattleShip.Navigation
 
         public bool ContainsButton(Rect view, Vector2 pointer) => ButtonRect(view).Contains(pointer);
 
+        public bool FindEraseCandidate(Rect view, Vector2 pointer, double longitude,
+            double latitude, double pixelsPerDegree, float maxDistanceSquared,
+            out int index, out float distanceSquared)
+        {
+            index = -1;
+            distanceSquared = maxDistanceSquared;
+            for (int candidate = circles.Count - 1; candidate >= 0; candidate--)
+            {
+                CircleMark circle = circles[candidate];
+                Vector2 center = Project(view, longitude, latitude, pixelsPerDegree,
+                    circle.Longitude, circle.Latitude);
+                Vector2 radius = new Vector2((float)(circle.DeltaLongitude * pixelsPerDegree),
+                    (float)(-circle.DeltaLatitude * pixelsPerDegree));
+                float centerDistance = (pointer - center).magnitude;
+                float distance = Mathf.Min(centerDistance, Mathf.Abs(centerDistance - radius.magnitude));
+                if (radius.sqrMagnitude > 0.01f)
+                {
+                    float t = Mathf.Clamp01(Vector2.Dot(pointer - center, radius) / radius.sqrMagnitude);
+                    distance = Mathf.Min(distance, (pointer - center - radius * t).magnitude);
+                }
+                float candidateDistance = distance * distance;
+                if (candidateDistance > distanceSquared)
+                    continue;
+                index = candidate;
+                distanceSquared = candidateDistance;
+            }
+            return index >= 0;
+        }
+
+        public void EraseAt(int index) => circles.RemoveAt(index);
+
         public void Load()
         {
             active = false;

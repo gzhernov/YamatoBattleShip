@@ -57,6 +57,7 @@ namespace BattleShip.Navigation
         private readonly NavigationChartPencil pencil = new NavigationChartPencil();
         private readonly NavigationChartCompass compass = new NavigationChartCompass();
         private readonly NavigationChartRoute route = new NavigationChartRoute();
+        private readonly NavigationChartEraser eraser = new NavigationChartEraser();
 
         private Rect Viewport => new Rect(0, 0, Screen.width, Screen.height);
         private double PixelsPerDegree => ChartData.MetresPerDegree / ChartData.Zooms[zoom] * (Viewport.width / 1050.0);
@@ -66,6 +67,7 @@ namespace BattleShip.Navigation
             pencil.Load();
             compass.Load();
             route.Load();
+            eraser.Load();
             zoom = Mathf.Clamp(startZoom - 1, 0, ChartData.Zooms.Length - 1);
             longitude = startLongitude;
             latitude = startLatitude;
@@ -114,6 +116,7 @@ namespace BattleShip.Navigation
             pencil.ReleaseCursor();
             compass.ReleaseCursor();
             route.ReleaseCursor();
+            eraser.ReleaseCursor();
             lifetime?.Cancel();
             var retiredTask = pending;
             var retiredData = data;
@@ -151,6 +154,7 @@ namespace BattleShip.Navigation
                 pencil.ReleaseCursor();
                 compass.ReleaseCursor();
                 route.ReleaseCursor();
+                eraser.ReleaseCursor();
             }
         }
 
@@ -161,6 +165,7 @@ namespace BattleShip.Navigation
                 pencil.ReleaseCursor();
                 compass.ReleaseCursor();
                 route.ReleaseCursor();
+                eraser.ReleaseCursor();
                 return;
             }
 
@@ -174,6 +179,7 @@ namespace BattleShip.Navigation
                 {
                     compass.Deactivate();
                     route.Deactivate();
+                    eraser.Deactivate();
                     toolHandled = pencil.HandlePointer(view, pointer, pressed, rightPressed,
                         longitude, latitude, PixelsPerDegree);
                 }
@@ -181,6 +187,7 @@ namespace BattleShip.Navigation
                 {
                     pencil.Deactivate();
                     route.Deactivate();
+                    eraser.Deactivate();
                     toolHandled = compass.HandlePointer(view, pointer, pressed, rightPressed,
                         longitude, latitude, PixelsPerDegree);
                 }
@@ -188,9 +195,21 @@ namespace BattleShip.Navigation
                 {
                     pencil.Deactivate();
                     compass.Deactivate();
+                    eraser.Deactivate();
                     toolHandled = route.HandlePointer(view, pointer, pressed, rightPressed,
                         longitude, latitude, PixelsPerDegree);
                 }
+                else if (pressed && eraser.ContainsButton(view, pointer))
+                {
+                    pencil.Deactivate();
+                    compass.Deactivate();
+                    route.Deactivate();
+                    toolHandled = eraser.HandlePointer(view, pointer, pressed, rightPressed,
+                        longitude, latitude, PixelsPerDegree, pencil, compass, route);
+                }
+                else if (eraser.IsActive)
+                    toolHandled = eraser.HandlePointer(view, pointer, pressed, rightPressed,
+                        longitude, latitude, PixelsPerDegree, pencil, compass, route);
                 else if (route.IsActive)
                     toolHandled = route.HandlePointer(view, pointer, pressed, rightPressed,
                         longitude, latitude, PixelsPerDegree);
@@ -206,7 +225,8 @@ namespace BattleShip.Navigation
                 drag = true;
                 lastPointer = pointer;
             }
-            if (!held || !Application.isFocused || pencil.IsActive || compass.IsActive || route.IsActive)
+            if (!held || !Application.isFocused || pencil.IsActive || compass.IsActive
+                || route.IsActive || eraser.IsActive)
                 drag = false;
             if (drag)
             {
@@ -227,11 +247,17 @@ namespace BattleShip.Navigation
             Constrain();
             bool toolsFocused = Application.isFocused && overview != null;
             pencil.UpdateCursor(view, pointer, toolsFocused,
-                compass.ContainsButton(view, pointer) || route.ContainsButton(view, pointer));
+                compass.ContainsButton(view, pointer) || route.ContainsButton(view, pointer)
+                || eraser.ContainsButton(view, pointer));
             compass.UpdateCursor(view, pointer, toolsFocused,
-                pencil.ContainsButton(view, pointer) || route.ContainsButton(view, pointer));
+                pencil.ContainsButton(view, pointer) || route.ContainsButton(view, pointer)
+                || eraser.ContainsButton(view, pointer));
             route.UpdateCursor(view, pointer, toolsFocused,
-                pencil.ContainsButton(view, pointer) || compass.ContainsButton(view, pointer));
+                pencil.ContainsButton(view, pointer) || compass.ContainsButton(view, pointer)
+                || eraser.ContainsButton(view, pointer));
+            eraser.UpdateCursor(view, pointer, toolsFocused,
+                pencil.ContainsButton(view, pointer) || compass.ContainsButton(view, pointer)
+                || route.ContainsButton(view, pointer));
 
             if (pending != null && pending.IsCompleted)
                 Present();
@@ -396,6 +422,7 @@ namespace BattleShip.Navigation
                     markerLineThickness, markerSavedLineColor, markerActiveLineColor);
                 pencil.Draw(view, currentPointer, longitude, latitude, scale,
                     markerLineThickness, markerSavedLineColor, markerActiveLineColor);
+                eraser.Draw(view, currentPointer);
                 return;
             }
             if (statusStyle == null)
