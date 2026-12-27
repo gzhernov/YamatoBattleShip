@@ -19,13 +19,13 @@ namespace BattleShip.Navigation
         [SerializeField, Range(0, 1)] private float coastlineWeight = 1;
         [Header("Маркеры карты")]
         [SerializeField, Range(0.5f, 4f), InspectorName("Толщина линий"),
-            Tooltip("Толщина крестиков, окружностей, радиусов и стрелок.")]
+            Tooltip("Толщина крестиков, окружностей, радиусов, стрелок и маршрута.")]
         private float compassLineThickness = 1.1f;
         [SerializeField, InspectorName("Цвет сохранённых линий"),
-            Tooltip("Цвет сохранённых меток, окружностей и подписей.")]
+            Tooltip("Цвет сохранённых меток, окружностей, маршрута и подписей.")]
         private Color compassSavedLineColor = new Color32(45, 48, 45, 255);
         [SerializeField, InspectorName("Цвет активных линий"),
-            Tooltip("Цвет последней метки, активной окружности и их подписей.")]
+            Tooltip("Цвет последней метки, активного построения и подписей.")]
         private Color compassActiveLineColor = new Color32(153, 38, 31, 255);
 
         private static readonly Color Background = new Color32(32, 62, 69, 255);
@@ -52,6 +52,7 @@ namespace BattleShip.Navigation
         private readonly NavigationChartGrid grid = new NavigationChartGrid();
         private readonly NavigationChartPencil pencil = new NavigationChartPencil();
         private readonly NavigationChartCompass compass = new NavigationChartCompass();
+        private readonly NavigationChartRoute route = new NavigationChartRoute();
 
         private Rect Viewport => new Rect(0, 0, Screen.width, Screen.height);
         private double PixelsPerDegree => ChartData.MetresPerDegree / ChartData.Zooms[zoom] * (Viewport.width / 1050.0);
@@ -60,6 +61,7 @@ namespace BattleShip.Navigation
         {
             pencil.Load();
             compass.Load();
+            route.Load();
             zoom = Mathf.Clamp(startZoom - 1, 0, ChartData.Zooms.Length - 1);
             longitude = startLongitude;
             latitude = startLatitude;
@@ -107,6 +109,7 @@ namespace BattleShip.Navigation
         {
             pencil.ReleaseCursor();
             compass.ReleaseCursor();
+            route.ReleaseCursor();
             lifetime?.Cancel();
             var retiredTask = pending;
             var retiredData = data;
@@ -143,6 +146,7 @@ namespace BattleShip.Navigation
             {
                 pencil.ReleaseCursor();
                 compass.ReleaseCursor();
+                route.ReleaseCursor();
             }
         }
 
@@ -152,6 +156,7 @@ namespace BattleShip.Navigation
             {
                 pencil.ReleaseCursor();
                 compass.ReleaseCursor();
+                route.ReleaseCursor();
                 return;
             }
 
@@ -164,15 +169,27 @@ namespace BattleShip.Navigation
                 if (pressed && pencil.ContainsButton(view, pointer))
                 {
                     compass.Deactivate();
+                    route.Deactivate();
                     toolHandled = pencil.HandlePointer(view, pointer, pressed, rightPressed,
                         longitude, latitude, PixelsPerDegree);
                 }
                 else if (pressed && compass.ContainsButton(view, pointer))
                 {
                     pencil.Deactivate();
+                    route.Deactivate();
                     toolHandled = compass.HandlePointer(view, pointer, pressed, rightPressed,
                         longitude, latitude, PixelsPerDegree);
                 }
+                else if (pressed && route.ContainsButton(view, pointer))
+                {
+                    pencil.Deactivate();
+                    compass.Deactivate();
+                    toolHandled = route.HandlePointer(view, pointer, pressed, rightPressed,
+                        longitude, latitude, PixelsPerDegree);
+                }
+                else if (route.IsActive)
+                    toolHandled = route.HandlePointer(view, pointer, pressed, rightPressed,
+                        longitude, latitude, PixelsPerDegree);
                 else if (compass.IsActive)
                     toolHandled = compass.HandlePointer(view, pointer, pressed, rightPressed,
                         longitude, latitude, PixelsPerDegree);
@@ -185,7 +202,7 @@ namespace BattleShip.Navigation
                 drag = true;
                 lastPointer = pointer;
             }
-            if (!held || !Application.isFocused || pencil.IsActive || compass.IsActive)
+            if (!held || !Application.isFocused || pencil.IsActive || compass.IsActive || route.IsActive)
                 drag = false;
             if (drag)
             {
@@ -205,8 +222,12 @@ namespace BattleShip.Navigation
                 ChangeZoom(keyDirection, view.center);
             Constrain();
             bool toolsFocused = Application.isFocused && overview != null;
-            pencil.UpdateCursor(view, pointer, toolsFocused, compass.ContainsButton(view, pointer));
-            compass.UpdateCursor(view, pointer, toolsFocused, pencil.ContainsButton(view, pointer));
+            pencil.UpdateCursor(view, pointer, toolsFocused,
+                compass.ContainsButton(view, pointer) || route.ContainsButton(view, pointer));
+            compass.UpdateCursor(view, pointer, toolsFocused,
+                pencil.ContainsButton(view, pointer) || route.ContainsButton(view, pointer));
+            route.UpdateCursor(view, pointer, toolsFocused,
+                pencil.ContainsButton(view, pointer) || compass.ContainsButton(view, pointer));
 
             if (pending != null && pending.IsCompleted)
                 Present();
@@ -365,6 +386,8 @@ namespace BattleShip.Navigation
             if (failure == null && overview != null)
             {
                 grid.Draw(view, longitude, latitude, scale);
+                route.Draw(view, currentPointer, longitude, latitude, scale,
+                    compassLineThickness, compassSavedLineColor, compassActiveLineColor);
                 compass.Draw(view, currentPointer, longitude, latitude, scale,
                     compassLineThickness, compassSavedLineColor, compassActiveLineColor);
                 pencil.Draw(view, currentPointer, longitude, latitude, scale,
