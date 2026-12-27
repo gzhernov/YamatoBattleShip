@@ -8,8 +8,6 @@ namespace BattleShip.Navigation
     {
         private const string ResourcePath = "NavigationChartTools/";
         private static readonly Color BorderColor = new Color32(49, 43, 35, 255);
-        private static readonly Color MarkerInk = new Color32(39, 44, 42, 255);
-        private static readonly Color NewMarkerInk = new Color32(146, 44, 37, 255);
 
         private readonly List<MapMarker> markers = new List<MapMarker>();
         private Texture2D pencilAtlas;
@@ -23,6 +21,14 @@ namespace BattleShip.Navigation
 
         public bool IsActive => active;
 
+        public bool ContainsButton(Rect view, Vector2 pointer) => ButtonRect(view).Contains(pointer);
+
+        public void Deactivate()
+        {
+            active = false;
+            ReleaseCursor();
+        }
+
         public void Load()
         {
             active = false;
@@ -35,8 +41,7 @@ namespace BattleShip.Navigation
         {
             if (rightPressed && active)
             {
-                active = false;
-                ReleaseCursor();
+                Deactivate();
                 return true;
             }
 
@@ -63,10 +68,10 @@ namespace BattleShip.Navigation
             return true;
         }
 
-        public void UpdateCursor(Rect view, Vector2 pointer, bool focused)
+        public void UpdateCursor(Rect view, Vector2 pointer, bool focused, bool overOtherTool)
         {
             bool showPencil = active && focused && pencilCursor != null && view.Contains(pointer)
-                && !ButtonRect(view).Contains(pointer);
+                && !ButtonRect(view).Contains(pointer) && !overOtherTool;
             if (showPencil == cursorHidden)
                 return;
 
@@ -88,9 +93,11 @@ namespace BattleShip.Navigation
             cursorHidden = false;
         }
 
-        public void Draw(Rect view, Vector2 pointer, double longitude, double latitude, double pixelsPerDegree)
+        public void Draw(Rect view, Vector2 pointer, double longitude, double latitude,
+            double pixelsPerDegree, float lineThickness, Color savedLineColor, Color activeLineColor)
         {
-            DrawMarkers(view, longitude, latitude, pixelsPerDegree);
+            DrawMarkers(view, longitude, latitude, pixelsPerDegree,
+                lineThickness, savedLineColor, activeLineColor);
             DrawButton(view);
             if (cursorHidden)
             {
@@ -100,18 +107,19 @@ namespace BattleShip.Navigation
             }
         }
 
-        private void DrawMarkers(Rect view, double longitude, double latitude, double pixelsPerDegree)
+        private void DrawMarkers(Rect view, double longitude, double latitude, double pixelsPerDegree,
+            float lineThickness, Color savedLineColor, Color activeLineColor)
         {
             float unit = Unit(view);
             float size = 16 * unit;
-            float stroke = Mathf.Max(1, 0.8f * unit);
+            float stroke = Mathf.Max(1, lineThickness * unit);
             if (markerStyle == null)
             {
                 markerStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter };
-                markerStyle.normal.textColor = MarkerInk;
                 newMarkerStyle = new GUIStyle(markerStyle);
-                newMarkerStyle.normal.textColor = NewMarkerInk;
             }
+            markerStyle.normal.textColor = savedLineColor;
+            newMarkerStyle.normal.textColor = activeLineColor;
             markerStyle.fontSize = Mathf.RoundToInt(11 * unit);
             newMarkerStyle.fontSize = markerStyle.fontSize;
 
@@ -125,7 +133,7 @@ namespace BattleShip.Navigation
                     continue;
 
                 bool newest = index == markers.Count - 1;
-                DrawCross(new Vector2(x, y), size, stroke, newest ? NewMarkerInk : MarkerInk);
+                DrawCross(new Vector2(x, y), size, stroke, newest ? activeLineColor : savedLineColor);
                 GUI.Label(new Rect(x - 40 * unit, y + 8 * unit, 80 * unit, 16 * unit),
                     $"Метка: {marker.Number}", newest ? newMarkerStyle : markerStyle);
             }
@@ -171,7 +179,7 @@ namespace BattleShip.Navigation
         private static Rect ButtonRect(Rect view)
         {
             float unit = Unit(view);
-            return new Rect(view.xMin + 35 * unit, view.yMax - 156.5f * unit, 63 * unit, 136.5f * unit);
+            return new Rect(view.xMin + 100 * unit, view.yMax - 156.5f * unit, 63 * unit, 136.5f * unit);
         }
 
         private static float Unit(Rect view) => Mathf.Clamp(view.width / 1100f, 0.75f, 3f);
