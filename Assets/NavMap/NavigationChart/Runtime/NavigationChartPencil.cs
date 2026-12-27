@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace BattleShip.Navigation
+{
+    internal sealed class NavigationChartPencil
+    {
+        private const string ResourcePath = "NavigationChartTools/";
+        private static readonly Color BorderColor = new Color32(49, 43, 35, 255);
+        private static readonly Color MarkerInk = new Color32(39, 44, 42, 255);
+        private static readonly Color NewMarkerInk = new Color32(146, 44, 37, 255);
+
+        private readonly List<MapMarker> markers = new List<MapMarker>();
+        private Texture2D pencilAtlas;
+        private Texture2D pencilCursor;
+        private GUIStyle fallbackStyle;
+        private GUIStyle markerStyle;
+        private GUIStyle newMarkerStyle;
+        private bool active;
+        private bool cursorHidden;
+        private bool previousCursorVisible;
+
+        public bool IsActive => active;
+
+        public void Load()
+        {
+            active = false;
+            pencilAtlas = Resources.Load<Texture2D>(ResourcePath + "NavigationTools");
+            pencilCursor = Resources.Load<Texture2D>(ResourcePath + "Pencil");
+        }
+
+        public bool HandlePointer(Rect view, Vector2 pointer, bool pressed, bool rightPressed,
+            double longitude, double latitude, double pixelsPerDegree)
+        {
+            if (rightPressed && active)
+            {
+                active = false;
+                ReleaseCursor();
+                return true;
+            }
+
+            if (!pressed || !view.Contains(pointer))
+                return false;
+
+            if (ButtonRect(view).Contains(pointer))
+            {
+                active = !active;
+                if (!active)
+                    ReleaseCursor();
+                return true;
+            }
+
+            if (!active)
+                return false;
+
+            double markLatitude = latitude - (pointer.y - view.center.y) / pixelsPerDegree;
+            if (markLatitude >= -90 && markLatitude <= 90)
+            {
+                double markLongitude = Wrap(longitude + (pointer.x - view.center.x) / pixelsPerDegree);
+                markers.Add(new MapMarker(markLongitude, markLatitude, markers.Count + 1));
+            }
+            return true;
+        }
+
+        public void UpdateCursor(Rect view, Vector2 pointer, bool focused)
+        {
+            bool showPencil = active && focused && pencilCursor != null && view.Contains(pointer)
+                && !ButtonRect(view).Contains(pointer);
+            if (showPencil == cursorHidden)
+                return;
+
+            if (showPencil)
+            {
+                previousCursorVisible = Cursor.visible;
+                Cursor.visible = false;
+                cursorHidden = true;
+            }
+            else
+                ReleaseCursor();
+        }
+
+        public void ReleaseCursor()
+        {
+            if (!cursorHidden)
+                return;
+            Cursor.visible = previousCursorVisible;
+            cursorHidden = false;
+        }
+
+        public void Draw(Rect view, Vector2 pointer, double longitude, double latitude, double pixelsPerDegree)
+        {
+            DrawMarkers(view, longitude, latitude, pixelsPerDegree);
+            DrawButton(view);
+            if (cursorHidden)
+            {
+                float unit = Unit(view);
+                GUI.DrawTexture(new Rect(pointer.x - unit, pointer.y - unit, 32 * unit, 32 * unit),
+                    pencilCursor, ScaleMode.StretchToFill, true);
+            }
+        }
+
+        private void DrawMarkers(Rect view, double longitude, double latitude, double pixelsPerDegree)
+        {
+            float unit = Unit(view);
+            float size = 16 * unit;
+            float stroke = Mathf.Max(1, 0.8f * unit);
+            if (markerStyle == null)
+            {
+                markerStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter };
+                markerStyle.normal.textColor = MarkerInk;
+                newMarkerStyle = new GUIStyle(markerStyle);
+                newMarkerStyle.normal.textColor = NewMarkerInk;
+            }
+            markerStyle.fontSize = Mathf.RoundToInt(11 * unit);
+            newMarkerStyle.fontSize = markerStyle.fontSize;
+
+            for (int index = 0; index < markers.Count; index++)
+            {
+                MapMarker marker = markers[index];
+                float x = view.center.x + (float)(Wrap(marker.Longitude - longitude) * pixelsPerDegree);
+                float y = view.center.y - (float)((marker.Latitude - latitude) * pixelsPerDegree);
+                Rect area = new Rect(x - 40 * unit, y - size / 2, 80 * unit, size + 18 * unit);
+                if (!view.Overlaps(area))
+                    continue;
+
+                bool newest = index == markers.Count - 1;
+                DrawCross(new Vector2(x, y), size, stroke, newest ? NewMarkerInk : MarkerInk);
+                GUI.Label(new Rect(x - 40 * unit, y + 8 * unit, 80 * unit, 16 * unit),
+                    $"Метка: {marker.Number}", newest ? newMarkerStyle : markerStyle);
+            }
+        }
+
+        private static void DrawCross(Vector2 center, float size, float stroke, Color ink)
+        {
+            Matrix4x4 previousMatrix = GUI.matrix;
+            Color previousColor = GUI.color;
+            GUI.color = ink;
+            Rect line = new Rect(center.x - size / 2, center.y - stroke / 2, size, stroke);
+            GUIUtility.RotateAroundPivot(45, center);
+            GUI.DrawTexture(line, Texture2D.whiteTexture);
+            GUI.matrix = previousMatrix;
+            GUIUtility.RotateAroundPivot(-45, center);
+            GUI.DrawTexture(line, Texture2D.whiteTexture);
+            GUI.matrix = previousMatrix;
+            GUI.color = previousColor;
+        }
+
+        private void DrawButton(Rect view)
+        {
+            float unit = Unit(view);
+            Rect button = ButtonRect(view);
+            if (pencilAtlas != null)
+            {
+                float top = active ? 443 : 0;
+                Rect source = new Rect(840f / 1024f, 1 - (top + 240) / 1024f,
+                    110f / 1024f, 240f / 1024f);
+                GUI.DrawTextureWithTexCoords(button, pencilAtlas, source, true);
+                return;
+            }
+
+            if (fallbackStyle == null)
+            {
+                fallbackStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
+                fallbackStyle.normal.textColor = BorderColor;
+            }
+            fallbackStyle.fontSize = Mathf.RoundToInt(22 * unit);
+            GUI.Label(button, "К", fallbackStyle);
+        }
+
+        private static Rect ButtonRect(Rect view)
+        {
+            float unit = Unit(view);
+            return new Rect(view.xMin + 35 * unit, view.yMax - 156.5f * unit, 63 * unit, 136.5f * unit);
+        }
+
+        private static float Unit(Rect view) => Mathf.Clamp(view.width / 1100f, 0.75f, 3f);
+
+        private static double Wrap(double value) => value - Math.Floor((value + 180) / 360) * 360;
+
+        private readonly struct MapMarker
+        {
+            public readonly double Longitude;
+            public readonly double Latitude;
+            public readonly int Number;
+
+            public MapMarker(double longitude, double latitude, int number)
+            {
+                Longitude = longitude;
+                Latitude = latitude;
+                Number = number;
+            }
+        }
+    }
+}

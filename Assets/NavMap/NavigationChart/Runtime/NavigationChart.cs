@@ -1,0 +1,431 @@
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+namespace BattleShip.Navigation
+{
+    [DisallowMultipleComponent]
+    public sealed class NavigationChart : MonoBehaviour
+    {
+        [SerializeField] private string terrainDirectory = "";
+        [SerializeField, Range(-180, 180)] private float startLongitude = 17;
+        [SerializeField, Range(-90, 90)] private float startLatitude = 43;
+        [SerializeField, Range(1, 15)] private int startZoom = 1;
+        [SerializeField, Range(0, 1)] private float coastlineWeight = 1;
+
+        private static readonly Color Background = new Color32(32, 62, 69, 255);
+        private static readonly ChartView OverviewView = new ChartView(0, 0, 360, 180, 0, 2160, 1080);
+        private const string PaletteResource = "NavigationChartPalette/";
+        private const double RasterPadding = 1.4;
+        private const double RasterRefreshFraction = 0.09;
+
+        private double longitude, latitude;
+        private int zoom;
+        private string sourceDirectory, failure;
+        private ChartData data;
+        private Task<byte[]> pending;
+        private CancellationTokenSource lifetime;
+        private ChartView requested, displayed;
+        private Texture2D indices;
+        private RenderTexture overview;
+        private RenderTexture painted;
+        private Material material;
+        private Vector2 lastPointer;
+        private Vector2 currentPointer;
+        private bool drag;
+        private GUIStyle statusStyle;
+        private readonly NavigationChartGrid grid = new NavigationChartGrid();
+        private readonly NavigationChartPencil pencil = new NavigationChartPencil();
+
+        private Rect Viewport => new Rect(0, 0, Screen.width, Screen.height);
+        private double PixelsPerDegree => ChartData.MetresPerDegree / ChartData.Zooms[zoom] * (Viewport.width / 1050.0);
+
+        private void OnEnable()
+        {
+            pencil.Load();
+            zoom = Mathf.Clamp(startZoom - 1, 0, ChartData.Zooms.Length - 1);
+            longitude = startLongitude;
+            latitude = startLatitude;
+            failure = null;
+            requested = default;
+            displayed = default;
+            lifetime = new CancellationTokenSource();
+            sourceDirectory = ResolveTerrainDirectory();
+            Shader shader = Resources.Load<Shader>("NavigationChart");
+            if (shader == null || !shader.isSupported)
+            {
+                failure = "Шейдер навигационной карты недоступен.";
+                return;
+            }
+
+            Texture2D colors = Resources.Load<Texture2D>(PaletteResource + "gradient");
+            Texture2D coast = Resources.Load<Texture2D>(PaletteResource + "gradient3");
+            Texture2D paper = Resources.Load<Texture2D>(PaletteResource + "Color");
+            if (colors == null || coast == null || paper == null)
+            {
+                failure = "Не удалось загрузить палитры и фактуру навигационной карты.";
+                return;
+            }
+
+            material = new Material(shader);
+            material.SetTexture("_ColorPalette", colors);
+            material.SetTexture("_CoastPalette", coast);
+            material.SetTexture("_Paper", paper);
+        }
+
+        private string ResolveTerrainDirectory()
+        {
+            if (!string.IsNullOrWhiteSpace(terrainDirectory))
+                return terrainDirectory;
+
+#if UNITY_EDITOR
+            string projectDirectory = Path.Combine(Application.dataPath, "NavMap", "Terrain");
+            if (Directory.Exists(projectDirectory))
+                return projectDirectory;
+#endif
+            return Path.Combine(Application.streamingAssetsPath, "NavigationChart");
+        }
+
+        private void OnDisable()
+        {
+            pencil.ReleaseCursor();
+            lifetime?.Cancel();
+            var retiredTask = pending;
+            var retiredData = data;
+            var retiredLifetime = lifetime;
+            if (retiredTask == null)
+            {
+                retiredData?.Dispose();
+                retiredLifetime?.Dispose();
+            }
+            else
+                retiredTask.ContinueWith(task =>
+                {
+                    _ = task.Exception;
+                    retiredData?.Dispose();
+                    retiredLifetime?.Dispose();
+                }, TaskScheduler.Default);
+            if (indices != null) Destroy(indices);
+            if (overview != null) Destroy(overview);
+            if (painted != null) Destroy(painted);
+            if (material != null) Destroy(material);
+            indices = null;
+            overview = null;
+            painted = null;
+            material = null;
+            pending = null;
+            data = null;
+            lifetime = null;
+            drag = false;
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused)
+                pencil.ReleaseCursor();
+        }
+
+        private void Update()
+        {
+            if (failure != null || Screen.width < 2 || Screen.height < 2)
+            {
+                pencil.ReleaseCursor();
+                return;
+            }
+
+            Vector2 pointer = Pointer(out bool held, out bool pressed, out bool rightPressed, out float scroll);
+            currentPointer = pointer;
+            Rect view = Viewport;
+            bool toolHandled = overview != null && Application.isFocused
+                && pencil.HandlePointer(view, pointer, pressed, rightPressed, longitude, latitude, PixelsPerDegree);
+            if (pressed && !toolHandled && view.Contains(pointer))
+            {
+                drag = true;
+                lastPointer = pointer;
+            }
+            if (!held || !Application.isFocused || pencil.IsActive)
+                drag = false;
+            if (drag)
+            {
+                Vector2 delta = pointer - lastPointer;
+                longitude -= delta.x / PixelsPerDegree;
+                latitude += delta.y / PixelsPerDegree;
+                lastPointer = pointer;
+            }
+            if (view.Contains(pointer) && scroll != 0)
+                ChangeZoom(scroll > 0 ? 1 : -1, pointer);
+
+            Vector2 direction = PanKeys();
+            double degrees = 560 * Time.unscaledDeltaTime / PixelsPerDegree;
+            longitude += direction.x * degrees;
+            latitude += direction.y * degrees;
+            if (ZoomKey(out int keyDirection))
+                ChangeZoom(keyDirection, view.center);
+            Constrain();
+            pencil.UpdateCursor(view, pointer, Application.isFocused && overview != null);
+
+            if (pending != null && pending.IsCompleted)
+                Present();
+            if (pending != null || failure != null)
+                return;
+
+            if (overview == null)
+            {
+                Request(OverviewView);
+                return;
+            }
+
+            ChartView current = CurrentView();
+            if (painted == null || !CanReuseRaster(current))
+                Request(current);
+        }
+
+        private ChartView CurrentView()
+        {
+            Rect viewport = Viewport;
+            double scale = Math.Min(1, Math.Min(1700 / (double)viewport.width, 1000 / (double)viewport.height));
+            double width = viewport.width * RasterPadding;
+            double height = viewport.height * RasterPadding;
+            return new ChartView(longitude, latitude, width / PixelsPerDegree, height / PixelsPerDegree,
+                zoom, Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)));
+        }
+
+        private bool CanReuseRaster(ChartView current) =>
+            displayed.Zoom == current.Zoom && displayed.Width == current.Width && displayed.Height == current.Height
+            && displayed.DegreesWide == current.DegreesWide && displayed.DegreesHigh == current.DegreesHigh
+            && Math.Abs(Wrap(displayed.Longitude - current.Longitude)) < current.DegreesWide * RasterRefreshFraction
+            && Math.Abs(displayed.Latitude - current.Latitude) < current.DegreesHigh * RasterRefreshFraction;
+
+        private void Request(ChartView view)
+        {
+            requested = view;
+            CancellationToken token = lifetime.Token;
+            string directory = sourceDirectory;
+            if (data == null)
+            {
+                try
+                {
+                    data = new ChartData(directory);
+                }
+                catch (Exception error)
+                {
+                    failure = error.Message;
+                    return;
+                }
+            }
+            ChartData reader = data;
+            pending = Task.Run(() => reader.Rasterize(view, token), token);
+        }
+
+        private void Present()
+        {
+            var task = pending;
+            pending = null;
+            if (task.IsFaulted)
+            {
+                failure = task.Exception.GetBaseException().Message;
+                return;
+            }
+            if (task.IsCanceled)
+                return;
+            material.SetFloat("_OutlineStrength", coastlineWeight);
+            if (overview == null)
+            {
+                PaintOverview(task.Result);
+                return;
+            }
+
+            if (indices == null || indices.width != requested.Width || indices.height != requested.Height)
+            {
+                if (indices != null) Destroy(indices);
+                if (painted != null) Destroy(painted);
+                indices = CreateIndexTexture(requested);
+                painted = CreatePaintedTexture(requested);
+            }
+            indices.LoadRawTextureData(task.Result);
+            indices.Apply(false);
+            Graphics.Blit(indices, painted, material);
+            displayed = requested;
+        }
+
+        private void PaintOverview(byte[] raster)
+        {
+            Texture2D overviewIndices = CreateIndexTexture(OverviewView);
+            overviewIndices.wrapModeU = TextureWrapMode.Repeat;
+            overviewIndices.LoadRawTextureData(raster);
+            overviewIndices.Apply(false, true);
+            overview = CreatePaintedTexture(OverviewView);
+            overview.wrapModeU = TextureWrapMode.Repeat;
+            Graphics.Blit(overviewIndices, overview, material);
+            Destroy(overviewIndices);
+        }
+
+        private static Texture2D CreateIndexTexture(ChartView view) =>
+            new Texture2D(view.Width, view.Height, TextureFormat.R8, false, true)
+            { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+
+        private static RenderTexture CreatePaintedTexture(ChartView view) =>
+            new RenderTexture(view.Width, view.Height, 0, RenderTextureFormat.ARGB32)
+            { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+
+        private void ChangeZoom(int amount, Vector2 pointer)
+        {
+            int next = Mathf.Clamp(zoom + amount, 0, ChartData.Zooms.Length - 1);
+            if (next == zoom)
+                return;
+            Vector2 offset = pointer - Viewport.center;
+            double oldScale = PixelsPerDegree;
+            zoom = next;
+            double shift = 1 / oldScale - 1 / PixelsPerDegree;
+            longitude += offset.x * shift;
+            latitude -= offset.y * shift;
+            Constrain();
+        }
+
+        private void Constrain()
+        {
+            longitude = Wrap(longitude);
+            double limit = Math.Max(0, 90 - Viewport.height / (2 * PixelsPerDegree));
+            latitude = Math.Max(-limit, Math.Min(limit, latitude));
+        }
+
+        private static double Wrap(double value) => value - Math.Floor((value + 180) / 360) * 360;
+
+        private void OnGUI()
+        {
+            if (Event.current.type != EventType.Repaint || Screen.width < 2 || Screen.height < 2)
+                return;
+
+            Rect view = Viewport;
+            double scale = PixelsPerDegree;
+            Rect detailRect = DetailScreenRect(view, scale);
+            bool detailCoversView = painted != null
+                && detailRect.xMin <= view.xMin && detailRect.xMax >= view.xMax
+                && detailRect.yMin <= view.yMin && detailRect.yMax >= view.yMax;
+
+            if (!detailCoversView)
+            {
+                if (overview != null)
+                    DrawOverview(view, scale);
+                else
+                {
+                    Color previous = GUI.color;
+                    GUI.color = Background;
+                    GUI.DrawTexture(view, Texture2D.whiteTexture);
+                    GUI.color = previous;
+                }
+            }
+            if (painted != null)
+                GUI.DrawTexture(detailRect, painted, ScaleMode.StretchToFill, false);
+
+            if (failure == null && overview != null)
+            {
+                grid.Draw(view, longitude, latitude, scale);
+                pencil.Draw(view, currentPointer, longitude, latitude, scale);
+                return;
+            }
+            if (statusStyle == null)
+            {
+                statusStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 15,
+                    alignment = TextAnchor.MiddleCenter,
+                    wordWrap = true
+                };
+                statusStyle.normal.textColor = Color.white;
+            }
+
+            string message = failure == null ? "Загрузка навигационной карты…"
+                : $"Не удалось открыть навигационную карту.\n{failure}\n{sourceDirectory}";
+            float messageWidth = Mathf.Min(view.width, 720);
+            GUI.Label(new Rect(view.center.x - messageWidth / 2, view.center.y - 63, messageWidth, 126), message, statusStyle);
+        }
+
+        private Rect DetailScreenRect(Rect view, double scale)
+        {
+            float width = (float)(displayed.DegreesWide * scale);
+            float height = (float)(displayed.DegreesHigh * scale);
+            float x = view.center.x - width / 2 + (float)(Wrap(displayed.Longitude - longitude) * scale);
+            float y = view.center.y - height / 2 - (float)((displayed.Latitude - latitude) * scale);
+            return new Rect(x, y, width, height);
+        }
+
+        private void DrawOverview(Rect view, double scale)
+        {
+            double degreesWide = view.width / scale;
+            double degreesHigh = view.height / scale;
+            var uv = new Rect(
+                (float)((longitude + 180 - degreesWide / 2) / 360),
+                (float)((latitude + 90 - degreesHigh / 2) / 180),
+                (float)(degreesWide / 360),
+                (float)(degreesHigh / 180));
+            GUI.DrawTextureWithTexCoords(view, overview, uv, false);
+        }
+
+        private static Vector2 Pointer(out bool held, out bool pressed, out bool rightPressed, out float scroll)
+        {
+#if ENABLE_INPUT_SYSTEM
+            var mouse = Mouse.current;
+            if (mouse != null)
+            {
+                held = mouse.leftButton.isPressed;
+                pressed = mouse.leftButton.wasPressedThisFrame;
+                rightPressed = mouse.rightButton.wasPressedThisFrame;
+                scroll = mouse.scroll.ReadValue().y;
+                Vector2 position = mouse.position.ReadValue();
+                return new Vector2(position.x, Screen.height - position.y);
+            }
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            held = Input.GetMouseButton(0);
+            pressed = Input.GetMouseButtonDown(0);
+            rightPressed = Input.GetMouseButtonDown(1);
+            scroll = Input.mouseScrollDelta.y;
+            return new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+#endif
+            held = pressed = rightPressed = false;
+            scroll = 0;
+            return Vector2.zero;
+        }
+
+        private static Vector2 PanKeys()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var keys = Keyboard.current;
+            if (keys == null) return Vector2.zero;
+            bool left = keys.aKey.isPressed || keys.leftArrowKey.isPressed;
+            bool right = keys.dKey.isPressed || keys.rightArrowKey.isPressed;
+            bool up = keys.wKey.isPressed || keys.upArrowKey.isPressed;
+            bool down = keys.sKey.isPressed || keys.downArrowKey.isPressed;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            bool left = Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow);
+            bool right = Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow);
+            bool up = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow);
+            bool down = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
+#else
+            bool left = false, right = false, up = false, down = false;
+#endif
+            return new Vector2((right ? 1 : 0) - (left ? 1 : 0), (up ? 1 : 0) - (down ? 1 : 0)).normalized;
+        }
+
+        private static bool ZoomKey(out int direction)
+        {
+#if ENABLE_INPUT_SYSTEM
+            var keys = Keyboard.current;
+            bool plus = keys != null && (keys.equalsKey.wasPressedThisFrame || keys.numpadPlusKey.wasPressedThisFrame);
+            bool minus = keys != null && (keys.minusKey.wasPressedThisFrame || keys.numpadMinusKey.wasPressedThisFrame);
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            bool plus = Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.KeypadPlus);
+            bool minus = Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus);
+#else
+            bool plus = false, minus = false;
+#endif
+            direction = (plus ? 1 : 0) - (minus ? 1 : 0);
+            return direction != 0;
+        }
+    }
+}
