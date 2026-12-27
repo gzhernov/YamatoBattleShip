@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Serialization;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -20,13 +21,16 @@ namespace BattleShip.Navigation
         [Header("Маркеры карты")]
         [SerializeField, Range(0.5f, 4f), InspectorName("Толщина линий"),
             Tooltip("Толщина крестиков, окружностей, радиусов, стрелок и маршрута.")]
-        private float compassLineThickness = 1.1f;
+        [FormerlySerializedAs("compassLineThickness")]
+        private float markerLineThickness = 1.1f;
         [SerializeField, InspectorName("Цвет сохранённых линий"),
             Tooltip("Цвет сохранённых меток, окружностей, маршрута и подписей.")]
-        private Color compassSavedLineColor = new Color32(45, 48, 45, 255);
+        [FormerlySerializedAs("compassSavedLineColor")]
+        private Color markerSavedLineColor = new Color32(45, 48, 45, 255);
         [SerializeField, InspectorName("Цвет активных линий"),
             Tooltip("Цвет последней метки, активного построения и подписей.")]
-        private Color compassActiveLineColor = new Color32(153, 38, 31, 255);
+        [FormerlySerializedAs("compassActiveLineColor")]
+        private Color markerActiveLineColor = new Color32(153, 38, 31, 255);
 
         private static readonly Color Background = new Color32(32, 62, 69, 255);
         private static readonly ChartView OverviewView = new ChartView(0, 0, 360, 180, 0, 2160, 1080);
@@ -387,11 +391,11 @@ namespace BattleShip.Navigation
             {
                 grid.Draw(view, longitude, latitude, scale);
                 route.Draw(view, currentPointer, longitude, latitude, scale,
-                    compassLineThickness, compassSavedLineColor, compassActiveLineColor);
+                    markerLineThickness, markerSavedLineColor, markerActiveLineColor);
                 compass.Draw(view, currentPointer, longitude, latitude, scale,
-                    compassLineThickness, compassSavedLineColor, compassActiveLineColor);
+                    markerLineThickness, markerSavedLineColor, markerActiveLineColor);
                 pencil.Draw(view, currentPointer, longitude, latitude, scale,
-                    compassLineThickness, compassSavedLineColor, compassActiveLineColor);
+                    markerLineThickness, markerSavedLineColor, markerActiveLineColor);
                 return;
             }
             if (statusStyle == null)

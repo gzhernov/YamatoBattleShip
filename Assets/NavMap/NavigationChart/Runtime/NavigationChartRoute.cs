@@ -12,6 +12,7 @@ namespace BattleShip.Navigation
 
         private readonly List<RoutePoint> points = new List<RoutePoint>();
         private Texture2D atlas;
+        private Texture2D waypointAtlas;
         private Texture2D cursorTexture;
         private GUIStyle fallbackStyle;
         private GUIStyle labelStyle;
@@ -27,8 +28,9 @@ namespace BattleShip.Navigation
         public void Load()
         {
             active = false;
-            atlas = Resources.Load<Texture2D>(ResourcePath + "MapTools");
-            cursorTexture = Resources.Load<Texture2D>(ResourcePath + "Course");
+            atlas = Resources.Load<Texture2D>(ResourcePath + "NavigationTools");
+            waypointAtlas = Resources.Load<Texture2D>(ResourcePath + "Course");
+            cursorTexture = Resources.Load<Texture2D>(ResourcePath + "Square");
         }
 
         public void Deactivate()
@@ -122,10 +124,14 @@ namespace BattleShip.Navigation
                 GUI.color = previous;
             }
 
-            DrawButton(view, unit);
+            DrawButton(view, ToolUnit(view));
             if (cursorHidden)
-                GUI.DrawTexture(new Rect(pointer.x - unit, pointer.y - unit, 32 * unit, 32 * unit),
+            {
+                float toolUnit = ToolUnit(view);
+                GUI.DrawTexture(new Rect(pointer.x - toolUnit, pointer.y - toolUnit,
+                    32 * toolUnit, 32 * toolUnit),
                     cursorTexture, ScaleMode.StretchToFill, true);
+            }
         }
 
         private void PrepareLabels(float unit, Color savedLineColor, Color activeLineColor)
@@ -179,8 +185,7 @@ namespace BattleShip.Navigation
 
                 bool highlighted = active && index == points.Count - 1;
                 Color ink = highlighted ? activeLineColor : savedLineColor;
-                Vector2 direction = PointDirection(index, pixelsPerDegree);
-                DrawTriangle(view, position, direction, 6 * unit, stroke, ink);
+                DrawFlag(view, position, 6 * unit, stroke, ink, highlighted);
 
                 string label = (index + 1).ToString(CultureInfo.InvariantCulture);
                 if (index > 0)
@@ -194,17 +199,23 @@ namespace BattleShip.Navigation
             }
         }
 
-        private Vector2 PointDirection(int index, double pixelsPerDegree)
+        private void DrawFlag(Rect view, Vector2 position, float size, float stroke,
+            Color color, bool highlighted)
         {
-            if (points.Count == 1)
-                return Vector2.up;
+            if (waypointAtlas == null)
+            {
+                DrawTriangle(view, position, Vector2.up, size, stroke, color);
+                return;
+            }
 
-            RoutePoint from = index < points.Count - 1 ? points[index] : points[index - 1];
-            RoutePoint to = index < points.Count - 1 ? points[index + 1] : points[index];
-            Vector2 direction = new Vector2(
-                (float)(Wrap(to.Longitude - from.Longitude) * pixelsPerDegree),
-                (float)((from.Latitude - to.Latitude) * pixelsPerDegree));
-            return direction.sqrMagnitude < 0.01f ? Vector2.up : direction.normalized;
+            float flagSize = 16 * ToolUnit(view);
+            Rect source = highlighted ? new Rect(0, 0.5f, 0.5f, 0.5f)
+                : new Rect(0.5f, 0, 0.5f, 0.5f);
+            Color previous = GUI.color;
+            GUI.color = color;
+            GUI.DrawTextureWithTexCoords(new Rect(position.x, position.y, flagSize, flagSize),
+                waypointAtlas, source, true);
+            GUI.color = previous;
         }
 
         private static void DrawTriangle(Rect view, Vector2 position, Vector2 direction,
@@ -248,8 +259,9 @@ namespace BattleShip.Navigation
             Rect button = ButtonRect(view);
             if (atlas != null)
             {
-                float top = active ? 205 : 164;
-                Rect source = new Rect(0, 1 - (top + 40) / 256f, 40f / 128f, 40f / 256f);
+                float top = active ? 485 : 42;
+                Rect source = new Rect(240f / 1024f, 1 - (top + 216) / 1024f,
+                    224f / 1024f, 216f / 1024f);
                 GUI.DrawTextureWithTexCoords(button, atlas, source, true);
                 return;
             }
@@ -265,9 +277,9 @@ namespace BattleShip.Navigation
 
         private static Rect ButtonRect(Rect view)
         {
-            float unit = Unit(view);
-            return new Rect(view.xMin + 174 * unit, view.yMax - 61 * unit,
-                40 * unit, 40 * unit);
+            float unit = ToolUnit(view);
+            return new Rect(view.xMin - 12 * unit, view.yMax - 155 * unit,
+                145 * unit, 140 * unit);
         }
 
         private static Vector2 Project(Rect view, double longitude, double latitude,
@@ -276,6 +288,8 @@ namespace BattleShip.Navigation
                 view.center.y - (float)((point.Latitude - latitude) * pixelsPerDegree));
 
         private static float Unit(Rect view) => Mathf.Clamp(view.width / 1100f, 0.75f, 3f);
+
+        private static float ToolUnit(Rect view) => Mathf.Clamp(view.width / 1920f, 0.5f, 1.5f);
 
         private static double DistanceKm(RoutePoint from, RoutePoint to)
         {

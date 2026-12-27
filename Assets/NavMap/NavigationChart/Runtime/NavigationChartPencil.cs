@@ -101,7 +101,7 @@ namespace BattleShip.Navigation
             DrawButton(view);
             if (cursorHidden)
             {
-                float unit = Unit(view);
+                float unit = ToolUnit(view);
                 GUI.DrawTexture(new Rect(pointer.x - unit, pointer.y - unit, 32 * unit, 32 * unit),
                     pencilCursor, ScaleMode.StretchToFill, true);
             }
@@ -156,7 +156,7 @@ namespace BattleShip.Navigation
 
         private void DrawButton(Rect view)
         {
-            float unit = Unit(view);
+            float unit = ToolUnit(view);
             Rect button = ButtonRect(view);
             if (pencilAtlas != null)
             {
@@ -178,11 +178,13 @@ namespace BattleShip.Navigation
 
         private static Rect ButtonRect(Rect view)
         {
-            float unit = Unit(view);
-            return new Rect(view.xMin + 100 * unit, view.yMax - 156.5f * unit, 63 * unit, 136.5f * unit);
+            float unit = ToolUnit(view);
+            return new Rect(view.xMin + 190 * unit, view.yMax - 156.5f * unit, 63 * unit, 136.5f * unit);
         }
 
         private static float Unit(Rect view) => Mathf.Clamp(view.width / 1100f, 0.75f, 3f);
+
+        private static float ToolUnit(Rect view) => Mathf.Clamp(view.width / 1920f, 0.5f, 1.5f);
 
         private static double Wrap(double value) => value - Math.Floor((value + 180) / 360) * 360;
 
