@@ -154,7 +154,7 @@ namespace BattleShip.Navigation
                 return tile;
             int west = tileX - 180;
             int north = 90 - tileY;
-            string name = $"{(west > 0 ? 'E' : 'W')}{Math.Abs(west):000}{(north >= 0 ? 'N' : 'S')}{Math.Abs(north):000}";
+            string name = TileName(west, north);
             string file = Path.Combine(root, "Data", name, name + ".ZHF");
             tile = File.Exists(file)
                 ? TerrainTileDecoder.Decode(File.ReadAllBytes(file), isZhf: true)
@@ -162,6 +162,9 @@ namespace BattleShip.Navigation
             detailTiles.Add(key, tile);
             return tile;
         }
+
+        internal static string TileName(int west, int north) =>
+            $"{(west > 0 ? 'E' : 'W')}{Math.Abs(west):000}{(north >= 0 ? 'N' : 'S')}{Math.Abs(north):000}";
 
         private FileStream Open(string relative, long expected = 0)
         {

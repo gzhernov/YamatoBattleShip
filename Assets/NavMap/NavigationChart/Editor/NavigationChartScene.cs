@@ -28,7 +28,9 @@ namespace BattleShip.Navigation.Editor
             camera.backgroundColor = new Color32(32, 62, 69, 255);
             camera.cullingMask = 0;
             camera.orthographic = true;
-            new GameObject("Navigation Chart").AddComponent<NavigationChart>();
+            GameObject chartObject = new GameObject("Navigation Chart");
+            chartObject.AddComponent<NavigationChart>();
+            chartObject.AddComponent<NavigationChartSelectionLogger>();
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
     }

@@ -14,7 +14,7 @@ namespace BattleShip.Navigation
         private bool cursorHidden;
         private bool previousCursorVisible;
 
-        private enum EraseTarget { None, Route, Pencil, Compass, Ruler }
+        private enum EraseTarget { None, Route, Pencil, Compass, Ruler, Protractor }
 
         public bool IsActive => active;
 
@@ -36,7 +36,7 @@ namespace BattleShip.Navigation
         public bool HandlePointer(Rect view, Vector2 pointer, bool pressed, bool rightPressed,
             double longitude, double latitude, double pixelsPerDegree,
             NavigationChartPencil pencil, NavigationChartCompass compass, NavigationChartRoute route,
-            NavigationChartRuler ruler)
+            NavigationChartRuler ruler, NavigationChartProtractor protractor)
         {
             if (rightPressed && active)
             {
@@ -80,6 +80,7 @@ namespace BattleShip.Navigation
                 bestDistance, out index, out distance) && distance < bestDistance)
             {
                 bestIndex = index;
+                bestDistance = distance;
                 target = EraseTarget.Compass;
             }
 
@@ -87,11 +88,22 @@ namespace BattleShip.Navigation
                 bestDistance, out index, out distance) && distance < bestDistance)
             {
                 bestIndex = index;
+                bestDistance = distance;
                 target = EraseTarget.Ruler;
+            }
+
+            if (protractor.FindEraseCandidate(view, pointer, longitude, latitude, pixelsPerDegree,
+                bestDistance, out index, out distance) && distance < bestDistance)
+            {
+                bestIndex = index;
+                target = EraseTarget.Protractor;
             }
 
             switch (target)
             {
+                case EraseTarget.Protractor:
+                    protractor.EraseAt(bestIndex);
+                    break;
                 case EraseTarget.Ruler:
                     ruler.EraseAt(bestIndex);
                     break;
