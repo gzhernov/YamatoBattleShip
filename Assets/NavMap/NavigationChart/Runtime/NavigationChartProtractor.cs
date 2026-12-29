@@ -94,9 +94,9 @@ namespace BattleShip.Navigation
             Rect button = ButtonRect(view);
             if (atlas != null)
             {
-                float top = active ? 490 : 47;
+                float top = active ? 443 : 0;
                 GUI.DrawTextureWithTexCoords(button, atlas,
-                    new Rect(241f / 1024f, 1 - (top + 205) / 1024f, 216f / 1024f, 205f / 1024f), true);
+                    new Rect(744f / 1024f, 1 - (top + 210) / 1024f, 90f / 1024f, 210f / 1024f), true);
             }
             else GUI.Label(button, "Угломер", label);
             if (cursorHidden)
@@ -154,7 +154,7 @@ namespace BattleShip.Navigation
             float t = d.sqrMagnitude > 0 ? Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude) : 0;
             return (p - a - d * t).sqrMagnitude;
         }
-        private static Rect ButtonRect(Rect view) { float u = ToolUnit(view); return new Rect(view.xMin + 375 * u, view.yMax - 125 * u, 108 * u, 102.5f * u); }
+        private static Rect ButtonRect(Rect view) { float u = ToolUnit(view); return new Rect(view.xMin + 375 * u, view.yMax - 125 * u, 45 * u, 105 * u); }
         private static float ToolUnit(Rect view) => Mathf.Clamp(view.width / 1920f, 0.5f, 1.5f);
         private static double Wrap(double value) => value - Math.Floor((value + 180) / 360) * 360;
         private static Vector2 Project(Rect view, double lon, double lat, double scale, Point p) =>
