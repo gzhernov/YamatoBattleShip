@@ -57,6 +57,9 @@ namespace BattleShip.Navigation
         private Vector2 lastPointer;
         private Vector2 currentPointer;
         private bool drag;
+        private Texture2D defaultCursor, dragCursor;
+        private Texture2D mapCursor;
+        private bool mapCursorHidden, previousCursorVisible;
         private bool selectionCandidate;
         private Vector2 selectionPressPointer;
         private int selectedWest, selectedNorth;
@@ -77,6 +80,8 @@ namespace BattleShip.Navigation
 
         private void OnEnable()
         {
+            defaultCursor = Resources.Load<Texture2D>("NavigationChartTools/MouseCurs/Default");
+            dragCursor = Resources.Load<Texture2D>("NavigationChartTools/MouseCurs/Drag");
             pencil.Load();
             compass.Load();
             route.Load();
@@ -130,6 +135,7 @@ namespace BattleShip.Navigation
 
         private void OnDisable()
         {
+            ReleaseMapCursor();
             pencil.ReleaseCursor();
             compass.ReleaseCursor();
             route.ReleaseCursor();
@@ -172,6 +178,8 @@ namespace BattleShip.Navigation
         {
             if (!focused)
             {
+                ReleaseMapCursor();
+                drag = false;
                 pencil.ReleaseCursor();
                 compass.ReleaseCursor();
                 route.ReleaseCursor();
@@ -185,6 +193,7 @@ namespace BattleShip.Navigation
         {
             if (failure != null || Screen.width < 2 || Screen.height < 2)
             {
+                ReleaseMapCursor();
                 pencil.ReleaseCursor();
                 compass.ReleaseCursor();
                 route.ReleaseCursor();
@@ -322,12 +331,15 @@ namespace BattleShip.Navigation
             bool overTool = pencil.ContainsButton(view, pointer) || compass.ContainsButton(view, pointer)
                 || route.ContainsButton(view, pointer) || eraser.ContainsButton(view, pointer)
                 || ruler.ContainsButton(view, pointer) || protractor.ContainsButton(view, pointer);
+            if (AnyToolActive)
+                ReleaseMapCursor();
             pencil.UpdateCursor(view, pointer, toolsFocused, overTool);
             compass.UpdateCursor(view, pointer, toolsFocused, overTool);
             route.UpdateCursor(view, pointer, toolsFocused, overTool);
             eraser.UpdateCursor(view, pointer, toolsFocused, overTool);
             ruler.UpdateCursor(view, pointer, toolsFocused, overTool);
             protractor.UpdateCursor(view, pointer, toolsFocused, overTool);
+            UpdateMapCursor(view, pointer);
 
             if (pending != null && pending.IsCompleted)
                 Present();
@@ -475,6 +487,45 @@ namespace BattleShip.Navigation
 
         private static double Wrap(double value) => value - Math.Floor((value + 180) / 360) * 360;
 
+        private void UpdateMapCursor(Rect view, Vector2 pointer)
+        {
+            Texture2D cursor = drag ? dragCursor : defaultCursor;
+            if (!Application.isFocused || AnyToolActive || (!drag && !view.Contains(pointer)) || cursor == null)
+            {
+                ReleaseMapCursor();
+                return;
+            }
+
+            mapCursor = cursor;
+            if (!mapCursorHidden)
+            {
+                previousCursorVisible = Cursor.visible;
+                Cursor.visible = false;
+                mapCursorHidden = true;
+            }
+        }
+
+        private void ReleaseMapCursor()
+        {
+            if (mapCursorHidden)
+                Cursor.visible = previousCursorVisible;
+            mapCursorHidden = false;
+            mapCursor = null;
+        }
+
+        private void DrawMapCursor(Rect view)
+        {
+            if (!mapCursorHidden || mapCursor == null)
+                return;
+
+            float unit = Mathf.Clamp(view.width / 1920f, 0.5f, 1.5f);
+            // Точки привязки взяты из Mouse.cfg.
+            Vector2 hotspot = mapCursor == dragCursor ? Vector2.zero : new Vector2(11, 6);
+            Vector2 origin = currentPointer - hotspot * unit;
+            GUI.DrawTexture(new Rect(origin.x, origin.y, 32 * unit, 32 * unit),
+                mapCursor, ScaleMode.StretchToFill, true);
+        }
+
         private void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || Screen.width < 2 || Screen.height < 2)
@@ -517,6 +568,7 @@ namespace BattleShip.Navigation
                 eraser.Draw(view, currentPointer);
                 ruler.Draw(view, currentPointer, longitude, latitude, scale,
                     markerLineThickness, markerSavedLineColor, markerActiveLineColor);
+                DrawMapCursor(view);
                 return;
             }
             if (statusStyle == null)
@@ -534,6 +586,7 @@ namespace BattleShip.Navigation
                 : $"Не удалось открыть навигационную карту.\n{failure}\n{sourceDirectory}";
             float messageWidth = Mathf.Min(view.width, 720);
             GUI.Label(new Rect(view.center.x - messageWidth / 2, view.center.y - 63, messageWidth, 126), message, statusStyle);
+            DrawMapCursor(view);
         }
 
         private void DrawSelectedTile(Rect view, double scale)
