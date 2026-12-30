@@ -9,7 +9,7 @@ namespace BattleShip.Navigation
 
         private Texture2D atlas;
         private Texture2D cursorTexture;
-        private GUIStyle fallbackStyle;
+        private ChartLabelStyle fallbackStyle;
         private bool active;
         private bool cursorHidden;
         private bool previousCursorVisible;
@@ -154,21 +154,21 @@ namespace BattleShip.Navigation
                 float top = active ? 443 : 0;
                 Rect source = new Rect(960f / 1024f, 1 - (top + 105) / 1024f,
                     64f / 1024f, 105f / 1024f);
-                GUI.DrawTextureWithTexCoords(button, atlas, source, true);
+                ChartDrawing.DrawTextureWithTexCoords(button, atlas, source, true);
             }
             else
             {
                 if (fallbackStyle == null)
                 {
-                    fallbackStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
-                    fallbackStyle.normal.textColor = FallbackInk;
+                    fallbackStyle = new ChartLabelStyle() { Alignment = TextAnchor.MiddleCenter };
+                    fallbackStyle.TextColor = FallbackInk;
                 }
-                fallbackStyle.fontSize = Mathf.RoundToInt(22 * unit);
-                GUI.Label(button, "Л", fallbackStyle);
+                fallbackStyle.FontSize = Mathf.RoundToInt(22 * unit);
+                ChartDrawing.Label(button, "Л", fallbackStyle);
             }
 
             if (cursorHidden)
-                GUI.DrawTexture(new Rect(pointer.x - unit, pointer.y - unit, 32 * unit, 32 * unit),
+                ChartDrawing.DrawTexture(new Rect(pointer.x - unit, pointer.y - unit, 32 * unit, 32 * unit),
                     cursorTexture, ScaleMode.StretchToFill, true);
         }
 

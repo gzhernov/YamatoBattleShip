@@ -11,8 +11,8 @@ namespace BattleShip.Navigation
         private readonly List<Measurement> measurements = new List<Measurement>();
         private Texture2D atlas;
         private Texture2D cursorTexture;
-        private GUIStyle labelStyle;
-        private GUIStyle activeLabelStyle;
+        private ChartLabelStyle labelStyle;
+        private ChartLabelStyle activeLabelStyle;
         private Coordinate start;
         private bool active;
         private bool drafting;
@@ -138,13 +138,13 @@ namespace BattleShip.Navigation
             float unit = Mathf.Clamp(view.width / 1100f, 0.75f, 3f);
             if (labelStyle == null)
             {
-                labelStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
-                activeLabelStyle = new GUIStyle(labelStyle);
+                labelStyle = new ChartLabelStyle() { Alignment = TextAnchor.MiddleCenter };
+                activeLabelStyle = new ChartLabelStyle(labelStyle);
             }
-            labelStyle.normal.textColor = savedLineColor;
-            activeLabelStyle.normal.textColor = activeLineColor;
-            labelStyle.fontSize = Mathf.RoundToInt(11 * unit);
-            activeLabelStyle.fontSize = labelStyle.fontSize;
+            labelStyle.TextColor = savedLineColor;
+            activeLabelStyle.TextColor = activeLineColor;
+            labelStyle.FontSize = Mathf.RoundToInt(11 * unit);
+            activeLabelStyle.FontSize = labelStyle.FontSize;
             float stroke = Mathf.Max(1, lineThickness * unit);
 
             for (int i = 0; i < measurements.Count; i++)
@@ -174,34 +174,34 @@ namespace BattleShip.Navigation
             {
                 float top = active ? 443 : 0;
                 Rect source = new Rect(0, 1 - (top + 407) / 1024f, 200f / 1024f, 407f / 1024f);
-                GUI.DrawTextureWithTexCoords(button, atlas, source, true);
+                ChartDrawing.DrawTextureWithTexCoords(button, atlas, source, true);
             }
             else
-                GUI.Label(button, "Линейка", labelStyle);
+                ChartDrawing.Label(button, "Линейка", labelStyle);
 
             if (cursorHidden)
             {
                 float toolUnit = ToolUnit(view);
-                GUI.DrawTexture(new Rect(pointer.x - toolUnit, pointer.y - toolUnit,
+                ChartDrawing.DrawTexture(new Rect(pointer.x - toolUnit, pointer.y - toolUnit,
                     32 * toolUnit, 32 * toolUnit), cursorTexture, ScaleMode.StretchToFill, true);
             }
         }
 
         private static void DrawMeasurement(Vector2 from, Vector2 to, double distance, float unit,
-            float stroke, Color color, GUIStyle style)
+            float stroke, Color color, ChartLabelStyle style)
         {
-            Color previous = GUI.color;
-            GUI.color = color;
+            Color previous = ChartDrawing.Color;
+            ChartDrawing.Color = color;
             DrawLine(from, to, stroke);
             float cross = 4 * unit;
             DrawLine(from - Vector2.right * cross, from + Vector2.right * cross, stroke);
             DrawLine(from - Vector2.up * cross, from + Vector2.up * cross, stroke);
             DrawLine(to - Vector2.right * cross, to + Vector2.right * cross, stroke);
             DrawLine(to - Vector2.up * cross, to + Vector2.up * cross, stroke);
-            GUI.color = previous;
-            GUI.Label(new Rect(from.x - 52 * unit, from.y - 9 * unit, 44 * unit, 18 * unit), "0.0", style);
+            ChartDrawing.Color = previous;
+            ChartDrawing.Label(new Rect(from.x - 52 * unit, from.y - 9 * unit, 44 * unit, 18 * unit), "0.0", style);
             string text = distance.ToString("0.0", CultureInfo.InvariantCulture) + " км";
-            GUI.Label(new Rect(to.x + 5 * unit, to.y - 19 * unit, 90 * unit, 18 * unit), text, style);
+            ChartDrawing.Label(new Rect(to.x + 5 * unit, to.y - 19 * unit, 90 * unit, 18 * unit), text, style);
         }
 
         private static void DrawLine(Vector2 from, Vector2 to, float stroke)
@@ -211,11 +211,11 @@ namespace BattleShip.Navigation
             if (length < 0.01f)
                 return;
             Vector2 middle = (from + to) * 0.5f;
-            Matrix4x4 previous = GUI.matrix;
-            GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, middle);
-            GUI.DrawTexture(new Rect(middle.x - length / 2, middle.y - stroke / 2,
+            Matrix4x4 previous = ChartDrawing.Matrix;
+            ChartDrawing.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, middle);
+            ChartDrawing.DrawTexture(new Rect(middle.x - length / 2, middle.y - stroke / 2,
                 length, stroke), Texture2D.whiteTexture);
-            GUI.matrix = previous;
+            ChartDrawing.Matrix = previous;
         }
 
         private static bool TryCoordinate(Rect view, Vector2 pointer, double longitude,

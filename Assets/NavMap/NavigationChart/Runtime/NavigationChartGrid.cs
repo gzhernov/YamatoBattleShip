@@ -22,7 +22,7 @@ namespace BattleShip.Navigation
         private static readonly Color LightDivision = new Color32(220, 203, 154, 255);
         private static readonly Color DarkDivision = new Color32(87, 75, 52, 255);
 
-        private GUIStyle labelStyle;
+        private ChartLabelStyle labelStyle;
 
         public void Draw(Rect view, double longitude, double latitude, double pixelsPerDegree)
         {
@@ -45,10 +45,10 @@ namespace BattleShip.Navigation
 
             if (labelStyle == null)
             {
-                labelStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
-                labelStyle.normal.textColor = LabelInk;
+                labelStyle = new ChartLabelStyle() { Alignment = TextAnchor.MiddleCenter };
+                labelStyle.TextColor = LabelInk;
             }
-            labelStyle.fontSize = Mathf.RoundToInt(11 * unit);
+            labelStyle.FontSize = Mathf.RoundToInt(11 * unit);
 
             Fill(new Rect(view.xMin, view.yMin, view.width, frameWidth), FrameEdge);
             Fill(new Rect(view.xMin, field.yMax, view.width, frameWidth), FrameEdge);
@@ -101,8 +101,8 @@ namespace BattleShip.Navigation
                     continue;
 
                 string label = FormatCoordinate(coordinate, step, isLatitude: false);
-                GUI.Label(new Rect(x - labelWidth / 2, field.yMin + 1, labelWidth, labelHeight), label, labelStyle);
-                GUI.Label(new Rect(x - labelWidth / 2, field.yMax - labelHeight - 1, labelWidth, labelHeight), label, labelStyle);
+                ChartDrawing.Label(new Rect(x - labelWidth / 2, field.yMin + 1, labelWidth, labelHeight), label, labelStyle);
+                ChartDrawing.Label(new Rect(x - labelWidth / 2, field.yMax - labelHeight - 1, labelWidth, labelHeight), label, labelStyle);
             }
         }
 
@@ -139,8 +139,8 @@ namespace BattleShip.Navigation
                 string label = FormatCoordinate(coordinate, step, isLatitude: true);
                 var leftLabel = new Rect(field.xMin, y - labelHeight / 2, labelWidth, labelHeight);
                 if (!scaleArea.Overlaps(leftLabel))
-                    GUI.Label(leftLabel, label, labelStyle);
-                GUI.Label(new Rect(field.xMax - labelWidth, y - labelHeight / 2, labelWidth, labelHeight), label, labelStyle);
+                    ChartDrawing.Label(leftLabel, label, labelStyle);
+                ChartDrawing.Label(new Rect(field.xMax - labelWidth, y - labelHeight / 2, labelWidth, labelHeight), label, labelStyle);
             }
         }
 
@@ -174,7 +174,7 @@ namespace BattleShip.Navigation
                 string value = distance.ToString("0.##");
                 if (index == divisions)
                     value += useKilometres ? " км" : " м";
-                GUI.Label(new Rect(x - labelWidth / 2, area.yMin + tickHeight, labelWidth, labelHeight), value, labelStyle);
+                ChartDrawing.Label(new Rect(x - labelWidth / 2, area.yMin + tickHeight, labelWidth, labelHeight), value, labelStyle);
             }
         }
 
@@ -205,10 +205,10 @@ namespace BattleShip.Navigation
             if (rect.width <= 0 || rect.height <= 0)
                 return;
 
-            Color previous = GUI.color;
-            GUI.color = color;
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = previous;
+            Color previous = ChartDrawing.Color;
+            ChartDrawing.Color = color;
+            ChartDrawing.DrawTexture(rect, Texture2D.whiteTexture);
+            ChartDrawing.Color = previous;
         }
     }
 }

@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace BattleShip.Navigation.Editor
 {
@@ -28,8 +29,26 @@ namespace BattleShip.Navigation.Editor
             camera.backgroundColor = new Color32(32, 62, 69, 255);
             camera.cullingMask = 0;
             camera.orthographic = true;
-            GameObject chartObject = new GameObject("Navigation Chart");
-            chartObject.AddComponent<NavigationChart>();
+            var canvasObject = new GameObject("Navigation Chart Canvas", typeof(RectTransform),
+                typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasObject.layer = LayerMask.NameToLayer("UI");
+            canvasObject.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            var chartObject = new GameObject("Navigation Chart", typeof(RectTransform), typeof(RectMask2D));
+            chartObject.layer = canvasObject.layer;
+            RectTransform viewport = chartObject.GetComponent<RectTransform>();
+            viewport.SetParent(canvasObject.transform, false);
+            viewport.anchorMin = Vector2.zero;
+            viewport.anchorMax = Vector2.one;
+            viewport.offsetMin = viewport.offsetMax = Vector2.zero;
+            NavigationChart chart = chartObject.AddComponent<NavigationChart>();
+            var serializedChart = new SerializedObject(chart);
+            serializedChart.FindProperty("mapViewport").objectReferenceValue = viewport;
+            serializedChart.ApplyModifiedPropertiesWithoutUndo();
             chartObject.AddComponent<NavigationChartSelectionLogger>();
             EditorSceneManager.SaveScene(scene, ScenePath);
         }

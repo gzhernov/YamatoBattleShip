@@ -13,9 +13,9 @@ namespace BattleShip.Navigation
         private int nextMarkerNumber = 1;
         private Texture2D pencilAtlas;
         private Texture2D pencilCursor;
-        private GUIStyle fallbackStyle;
-        private GUIStyle markerStyle;
-        private GUIStyle newMarkerStyle;
+        private ChartLabelStyle fallbackStyle;
+        private ChartLabelStyle markerStyle;
+        private ChartLabelStyle newMarkerStyle;
         private bool active;
         private bool cursorHidden;
         private bool previousCursorVisible;
@@ -126,7 +126,7 @@ namespace BattleShip.Navigation
             if (cursorHidden)
             {
                 float unit = ToolUnit(view);
-                GUI.DrawTexture(new Rect(pointer.x - unit, pointer.y - unit, 32 * unit, 32 * unit),
+                ChartDrawing.DrawTexture(new Rect(pointer.x - unit, pointer.y - unit, 32 * unit, 32 * unit),
                     pencilCursor, ScaleMode.StretchToFill, true);
             }
         }
@@ -139,13 +139,13 @@ namespace BattleShip.Navigation
             float stroke = Mathf.Max(1, lineThickness * unit);
             if (markerStyle == null)
             {
-                markerStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter };
-                newMarkerStyle = new GUIStyle(markerStyle);
+                markerStyle = new ChartLabelStyle() { Alignment = TextAnchor.UpperCenter };
+                newMarkerStyle = new ChartLabelStyle(markerStyle);
             }
-            markerStyle.normal.textColor = savedLineColor;
-            newMarkerStyle.normal.textColor = activeLineColor;
-            markerStyle.fontSize = Mathf.RoundToInt(11 * unit);
-            newMarkerStyle.fontSize = markerStyle.fontSize;
+            markerStyle.TextColor = savedLineColor;
+            newMarkerStyle.TextColor = activeLineColor;
+            markerStyle.FontSize = Mathf.RoundToInt(11 * unit);
+            newMarkerStyle.FontSize = markerStyle.FontSize;
 
             for (int index = 0; index < markers.Count; index++)
             {
@@ -158,24 +158,24 @@ namespace BattleShip.Navigation
 
                 bool newest = index == markers.Count - 1;
                 DrawCross(new Vector2(x, y), size, stroke, newest ? activeLineColor : savedLineColor);
-                GUI.Label(new Rect(x - 40 * unit, y + 8 * unit, 80 * unit, 16 * unit),
+                ChartDrawing.Label(new Rect(x - 40 * unit, y + 8 * unit, 80 * unit, 16 * unit),
                     $"Метка: {marker.Number}", newest ? newMarkerStyle : markerStyle);
             }
         }
 
         private static void DrawCross(Vector2 center, float size, float stroke, Color ink)
         {
-            Matrix4x4 previousMatrix = GUI.matrix;
-            Color previousColor = GUI.color;
-            GUI.color = ink;
+            Matrix4x4 previousMatrix = ChartDrawing.Matrix;
+            Color previousColor = ChartDrawing.Color;
+            ChartDrawing.Color = ink;
             Rect line = new Rect(center.x - size / 2, center.y - stroke / 2, size, stroke);
-            GUIUtility.RotateAroundPivot(45, center);
-            GUI.DrawTexture(line, Texture2D.whiteTexture);
-            GUI.matrix = previousMatrix;
-            GUIUtility.RotateAroundPivot(-45, center);
-            GUI.DrawTexture(line, Texture2D.whiteTexture);
-            GUI.matrix = previousMatrix;
-            GUI.color = previousColor;
+            ChartDrawing.RotateAroundPivot(45, center);
+            ChartDrawing.DrawTexture(line, Texture2D.whiteTexture);
+            ChartDrawing.Matrix = previousMatrix;
+            ChartDrawing.RotateAroundPivot(-45, center);
+            ChartDrawing.DrawTexture(line, Texture2D.whiteTexture);
+            ChartDrawing.Matrix = previousMatrix;
+            ChartDrawing.Color = previousColor;
         }
 
         private void DrawButton(Rect view)
@@ -187,17 +187,17 @@ namespace BattleShip.Navigation
                 float top = active ? 443 : 0;
                 Rect source = new Rect(840f / 1024f, 1 - (top + 240) / 1024f,
                     110f / 1024f, 240f / 1024f);
-                GUI.DrawTextureWithTexCoords(button, pencilAtlas, source, true);
+                ChartDrawing.DrawTextureWithTexCoords(button, pencilAtlas, source, true);
                 return;
             }
 
             if (fallbackStyle == null)
             {
-                fallbackStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
-                fallbackStyle.normal.textColor = BorderColor;
+                fallbackStyle = new ChartLabelStyle() { Alignment = TextAnchor.MiddleCenter };
+                fallbackStyle.TextColor = BorderColor;
             }
-            fallbackStyle.fontSize = Mathf.RoundToInt(22 * unit);
-            GUI.Label(button, "К", fallbackStyle);
+            fallbackStyle.FontSize = Mathf.RoundToInt(22 * unit);
+            ChartDrawing.Label(button, "К", fallbackStyle);
         }
 
         private static Rect ButtonRect(Rect view)

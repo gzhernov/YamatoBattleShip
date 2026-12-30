@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Serialization;
+using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -13,6 +14,10 @@ namespace BattleShip.Navigation
     [DisallowMultipleComponent]
     public sealed class NavigationChart : MonoBehaviour
     {
+        [SerializeField, InspectorName("Область карты"),
+            Tooltip("Область внутри отдельного Canvas, в которой рисуется карта и работают её инструменты.")]
+        private RectTransform mapViewport;
+
         [SerializeField] private string terrainDirectory = "";
         [SerializeField, Range(-180, 180)] private float startLongitude = 17;
         [SerializeField, Range(-90, 90)] private float startLatitude = 43;
@@ -64,7 +69,9 @@ namespace BattleShip.Navigation
         private Vector2 selectionPressPointer;
         private int selectedWest, selectedNorth;
         private string selectedTileName;
-        private GUIStyle statusStyle;
+        private ChartLabelStyle statusStyle;
+        private NavigationChartCanvas canvasDrawing;
+        private Canvas mapCanvas;
         private readonly NavigationChartGrid grid = new NavigationChartGrid();
         private readonly NavigationChartPencil pencil = new NavigationChartPencil();
         private readonly NavigationChartCompass compass = new NavigationChartCompass();
@@ -73,13 +80,26 @@ namespace BattleShip.Navigation
         private readonly NavigationChartRuler ruler = new NavigationChartRuler();
         private readonly NavigationChartProtractor protractor = new NavigationChartProtractor();
 
-        private Rect Viewport => new Rect(0, 0, Screen.width, Screen.height);
+        private Rect Viewport => mapViewport != null ? new Rect(Vector2.zero, mapViewport.rect.size) : default;
+        private bool ViewportVisible => mapViewport != null && mapViewport.gameObject.activeInHierarchy
+            && mapCanvas != null && mapCanvas.isActiveAndEnabled;
         private bool AnyToolActive => pencil.IsActive || compass.IsActive || route.IsActive
             || eraser.IsActive || ruler.IsActive || protractor.IsActive;
         private double PixelsPerDegree => ChartData.MetresPerDegree / ChartData.Zooms[zoom] * (Viewport.width / 1050.0);
 
         private void OnEnable()
         {
+            failure = null;
+            if (mapViewport == null)
+                mapViewport = GetComponent<RectTransform>();
+            mapCanvas = mapViewport != null ? mapViewport.GetComponentInParent<Canvas>() : null;
+            if (mapCanvas == null)
+            {
+                failure = "Для навигационной карты нужна область RectTransform внутри Canvas.";
+                Debug.LogError(failure, this);
+                return;
+            }
+            canvasDrawing = new NavigationChartCanvas(mapViewport);
             defaultCursor = Resources.Load<Texture2D>("NavigationChartTools/MouseCurs/Default");
             dragCursor = Resources.Load<Texture2D>("NavigationChartTools/MouseCurs/Drag");
             pencil.Load();
@@ -135,6 +155,9 @@ namespace BattleShip.Navigation
 
         private void OnDisable()
         {
+            canvasDrawing?.Dispose();
+            canvasDrawing = null;
+            mapCanvas = null;
             ReleaseMapCursor();
             pencil.ReleaseCursor();
             compass.ReleaseCursor();
@@ -191,7 +214,7 @@ namespace BattleShip.Navigation
 
         private void Update()
         {
-            if (failure != null || Screen.width < 2 || Screen.height < 2)
+            if (failure != null || !ViewportVisible || Viewport.width < 2 || Viewport.height < 2)
             {
                 ReleaseMapCursor();
                 pencil.ReleaseCursor();
@@ -200,12 +223,17 @@ namespace BattleShip.Navigation
                 eraser.ReleaseCursor();
                 ruler.ReleaseCursor();
                 protractor.ReleaseCursor();
+                drag = false;
+                selectionCandidate = false;
                 return;
             }
 
             Vector2 pointer = Pointer(out bool held, out bool pressed, out bool rightPressed, out float scroll);
             currentPointer = pointer;
             Rect view = Viewport;
+            bool pointerOverMap = Application.isFocused && view.Contains(pointer);
+            pressed &= pointerOverMap;
+            rightPressed &= pointerOverMap;
             bool toolHandled = false;
             bool toolWasActive = AnyToolActive;
             if (overview != null && Application.isFocused)
@@ -308,7 +336,7 @@ namespace BattleShip.Navigation
             }
             if (rightPressed || !Application.isFocused || AnyToolActive)
                 selectionCandidate = false;
-            if (!held || !Application.isFocused || AnyToolActive)
+            if (!held || !pointerOverMap || AnyToolActive)
                 drag = false;
             if (drag)
             {
@@ -317,14 +345,14 @@ namespace BattleShip.Navigation
                 latitude += delta.y / PixelsPerDegree;
                 lastPointer = pointer;
             }
-            if (view.Contains(pointer) && scroll != 0)
+            if (pointerOverMap && scroll != 0)
                 ChangeZoom(scroll > 0 ? 1 : -1, pointer);
 
-            Vector2 direction = PanKeys();
+            Vector2 direction = pointerOverMap ? PanKeys() : Vector2.zero;
             double degrees = 560 * Time.unscaledDeltaTime / PixelsPerDegree;
             longitude += direction.x * degrees;
             latitude += direction.y * degrees;
-            if (ZoomKey(out int keyDirection))
+            if (pointerOverMap && ZoomKey(out int keyDirection))
                 ChangeZoom(keyDirection, view.center);
             Constrain();
             bool toolsFocused = Application.isFocused && overview != null;
@@ -522,15 +550,32 @@ namespace BattleShip.Navigation
             // Точки привязки взяты из Mouse.cfg.
             Vector2 hotspot = mapCursor == dragCursor ? Vector2.zero : new Vector2(11, 6);
             Vector2 origin = currentPointer - hotspot * unit;
-            GUI.DrawTexture(new Rect(origin.x, origin.y, 32 * unit, 32 * unit),
+            ChartDrawing.DrawTexture(new Rect(origin.x, origin.y, 32 * unit, 32 * unit),
                 mapCursor, ScaleMode.StretchToFill, true);
         }
 
-        private void OnGUI()
+        private void LateUpdate()
         {
-            if (Event.current.type != EventType.Repaint || Screen.width < 2 || Screen.height < 2)
+            if (canvasDrawing == null)
                 return;
+            if (!ViewportVisible || Viewport.width < 2 || Viewport.height < 2)
+            {
+                canvasDrawing.Clear();
+                return;
+            }
+            canvasDrawing.Begin();
+            try
+            {
+                DrawChart();
+            }
+            finally
+            {
+                canvasDrawing.End();
+            }
+        }
 
+        private void DrawChart()
+        {
             Rect view = Viewport;
             double scale = PixelsPerDegree;
             Rect detailRect = DetailScreenRect(view, scale);
@@ -544,14 +589,14 @@ namespace BattleShip.Navigation
                     DrawOverview(view, scale);
                 else
                 {
-                    Color previous = GUI.color;
-                    GUI.color = Background;
-                    GUI.DrawTexture(view, Texture2D.whiteTexture);
-                    GUI.color = previous;
+                    Color previous = ChartDrawing.Color;
+                    ChartDrawing.Color = Background;
+                    ChartDrawing.DrawTexture(view, Texture2D.whiteTexture);
+                    ChartDrawing.Color = previous;
                 }
             }
             if (painted != null)
-                GUI.DrawTexture(detailRect, painted, ScaleMode.StretchToFill, false);
+                ChartDrawing.DrawTexture(detailRect, painted, ScaleMode.StretchToFill, false);
 
             if (failure == null && overview != null)
             {
@@ -573,19 +618,19 @@ namespace BattleShip.Navigation
             }
             if (statusStyle == null)
             {
-                statusStyle = new GUIStyle(GUI.skin.label)
+                statusStyle = new ChartLabelStyle()
                 {
-                    fontSize = 15,
-                    alignment = TextAnchor.MiddleCenter,
-                    wordWrap = true
+                    FontSize = 15,
+                    Alignment = TextAnchor.MiddleCenter,
+                    WordWrap = true
                 };
-                statusStyle.normal.textColor = Color.white;
+                statusStyle.TextColor = Color.white;
             }
 
             string message = failure == null ? "Загрузка навигационной карты…"
                 : $"Не удалось открыть навигационную карту.\n{failure}\n{sourceDirectory}";
             float messageWidth = Mathf.Min(view.width, 720);
-            GUI.Label(new Rect(view.center.x - messageWidth / 2, view.center.y - 63, messageWidth, 126), message, statusStyle);
+            ChartDrawing.Label(new Rect(view.center.x - messageWidth / 2, view.center.y - 63, messageWidth, 126), message, statusStyle);
             DrawMapCursor(view);
         }
 
@@ -597,8 +642,8 @@ namespace BattleShip.Navigation
             float x = view.center.x + (float)(Wrap(selectedWest - longitude) * scale);
             float y = view.center.y - (float)((selectedNorth - latitude) * scale);
             float size = (float)scale;
-            Color previous = GUI.color;
-            GUI.color = SelectionOutline;
+            Color previous = ChartDrawing.Color;
+            ChartDrawing.Color = SelectionOutline;
             for (int shift = -1; shift <= 1; shift++)
             {
                 float left = x + (float)(shift * 360 * scale);
@@ -607,7 +652,7 @@ namespace BattleShip.Navigation
                 DrawClippedFill(view, left, y, left + 2, y + size);
                 DrawClippedFill(view, left + size - 2, y, left + size, y + size);
             }
-            GUI.color = previous;
+            ChartDrawing.Color = previous;
         }
 
         private static void DrawClippedFill(Rect view, float xMin, float yMin, float xMax, float yMax)
@@ -617,7 +662,7 @@ namespace BattleShip.Navigation
             float right = Mathf.Min(view.xMax, xMax);
             float bottom = Mathf.Min(view.yMax, yMax);
             if (right > left && bottom > top)
-                GUI.DrawTexture(Rect.MinMaxRect(left, top, right, bottom), Texture2D.whiteTexture);
+                ChartDrawing.DrawTexture(Rect.MinMaxRect(left, top, right, bottom), Texture2D.whiteTexture);
         }
 
         private Rect DetailScreenRect(Rect view, double scale)
@@ -638,10 +683,10 @@ namespace BattleShip.Navigation
                 (float)((latitude + 90 - degreesHigh / 2) / 180),
                 (float)(degreesWide / 360),
                 (float)(degreesHigh / 180));
-            GUI.DrawTextureWithTexCoords(view, overview, uv, false);
+            ChartDrawing.DrawTextureWithTexCoords(view, overview, uv, false);
         }
 
-        private static Vector2 Pointer(out bool held, out bool pressed, out bool rightPressed, out float scroll)
+        private Vector2 Pointer(out bool held, out bool pressed, out bool rightPressed, out float scroll)
         {
 #if ENABLE_INPUT_SYSTEM
             var mouse = Mouse.current;
@@ -652,18 +697,28 @@ namespace BattleShip.Navigation
                 rightPressed = mouse.rightButton.wasPressedThisFrame;
                 scroll = mouse.scroll.ReadValue().y;
                 Vector2 position = mouse.position.ReadValue();
-                return new Vector2(position.x, Screen.height - position.y);
+                return MapPointer(position);
             }
 #elif ENABLE_LEGACY_INPUT_MANAGER
             held = Input.GetMouseButton(0);
             pressed = Input.GetMouseButtonDown(0);
             rightPressed = Input.GetMouseButtonDown(1);
             scroll = Input.mouseScrollDelta.y;
-            return new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+            return MapPointer(Input.mousePosition);
 #endif
             held = pressed = rightPressed = false;
             scroll = 0;
-            return Vector2.zero;
+            return new Vector2(-1, -1);
+        }
+
+        private Vector2 MapPointer(Vector2 screenPosition)
+        {
+            Camera eventCamera = mapCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : mapCanvas.worldCamera;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(mapViewport, screenPosition,
+                eventCamera, out Vector2 local))
+                return new Vector2(-1, -1);
+            Rect rect = mapViewport.rect;
+            return new Vector2(local.x - rect.xMin, rect.yMax - local.y);
         }
 
         private static Vector2 PanKeys()

@@ -8,7 +8,7 @@ namespace BattleShip.Navigation
     {
         private readonly List<Mark> marks = new List<Mark>();
         private Texture2D atlas, cursor;
-        private GUIStyle label;
+        private ChartLabelStyle label;
         private Point vertex, first;
         private int stage;
         private bool active, cursorHidden, previousCursorVisible;
@@ -75,8 +75,8 @@ namespace BattleShip.Navigation
             float lineThickness, Color savedColor, Color activeColor)
         {
             float unit = Mathf.Clamp(view.width / 1100f, 0.75f, 3f);
-            if (label == null) label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
-            label.fontSize = Mathf.RoundToInt(11 * unit);
+            if (label == null) label = new ChartLabelStyle() { Alignment = TextAnchor.MiddleCenter };
+            label.FontSize = Mathf.RoundToInt(11 * unit);
             float stroke = Mathf.Max(1, lineThickness * unit);
             for (int i = 0; i < marks.Count; i++)
             {
@@ -88,29 +88,29 @@ namespace BattleShip.Navigation
             if (active && stage > 0)
             {
                 Vector2 center = Project(view, lon, lat, scale, vertex);
-                if (stage == 1) { Color old = GUI.color; GUI.color = activeColor; Arrow(center, pointer, unit, stroke); GUI.color = old; }
+                if (stage == 1) { Color old = ChartDrawing.Color; ChartDrawing.Color = activeColor; Arrow(center, pointer, unit, stroke); ChartDrawing.Color = old; }
                 else DrawAngle(center, Endpoint(center, vertex, first, scale), pointer, unit, stroke, activeColor);
             }
             Rect button = ButtonRect(view);
             if (atlas != null)
             {
                 float top = active ? 443 : 0;
-                GUI.DrawTextureWithTexCoords(button, atlas,
+                ChartDrawing.DrawTextureWithTexCoords(button, atlas,
                     new Rect(744f / 1024f, 1 - (top + 210) / 1024f, 90f / 1024f, 210f / 1024f), true);
             }
-            else GUI.Label(button, "Угломер", label);
+            else ChartDrawing.Label(button, "Угломер", label);
             if (cursorHidden)
             {
                 float u = ToolUnit(view);
-                GUI.DrawTexture(new Rect(pointer.x - u, pointer.y - u, 32 * u, 32 * u), cursor, ScaleMode.StretchToFill, true);
+                ChartDrawing.DrawTexture(new Rect(pointer.x - u, pointer.y - u, 32 * u, 32 * u), cursor, ScaleMode.StretchToFill, true);
             }
         }
         private void DrawAngle(Vector2 center, Vector2 a, Vector2 b, float unit, float stroke, Color color)
         {
             Vector2 da = a - center, db = b - center;
             if (da.sqrMagnitude < 1 || db.sqrMagnitude < 1) return;
-            Color old = GUI.color;
-            GUI.color = color;
+            Color old = ChartDrawing.Color;
+            ChartDrawing.Color = color;
             Arrow(center, a, unit, stroke);
             Arrow(center, b, unit, stroke);
             float angle = Vector2.SignedAngle(da, db);
@@ -125,9 +125,9 @@ namespace BattleShip.Navigation
                 Line(last, next, stroke);
                 last = next;
             }
-            GUI.color = old;
-            label.normal.textColor = color;
-            GUI.Label(new Rect(center.x + 5 * unit, center.y - 20 * unit, 60 * unit, 18 * unit),
+            ChartDrawing.Color = old;
+            label.TextColor = color;
+            ChartDrawing.Label(new Rect(center.x + 5 * unit, center.y - 20 * unit, 60 * unit, 18 * unit),
                 Mathf.RoundToInt(Mathf.Abs(angle)) + "°", label);
         }
         private static void Arrow(Vector2 from, Vector2 to, float unit, float stroke)
@@ -143,10 +143,10 @@ namespace BattleShip.Navigation
         {
             Vector2 delta = to - from, mid = (from + to) * 0.5f;
             if (delta.sqrMagnitude < 0.0001f) return;
-            Matrix4x4 old = GUI.matrix;
-            GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, mid);
-            GUI.DrawTexture(new Rect(mid.x - delta.magnitude / 2, mid.y - stroke / 2, delta.magnitude, stroke), Texture2D.whiteTexture);
-            GUI.matrix = old;
+            Matrix4x4 old = ChartDrawing.Matrix;
+            ChartDrawing.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, mid);
+            ChartDrawing.DrawTexture(new Rect(mid.x - delta.magnitude / 2, mid.y - stroke / 2, delta.magnitude, stroke), Texture2D.whiteTexture);
+            ChartDrawing.Matrix = old;
         }
         private static float Distance(Vector2 p, Vector2 a, Vector2 b)
         {
