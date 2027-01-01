@@ -22,7 +22,9 @@ namespace BattleShip.Navigation
         [SerializeField, Range(-180, 180)] private float startLongitude = 17;
         [SerializeField, Range(-90, 90)] private float startLatitude = 43;
         [SerializeField, Range(1, 15)] private int startZoom = 1;
-        [SerializeField, Range(0, 1)] private float coastlineWeight = 1;
+        [SerializeField, InspectorName("Материал карты"),
+            Tooltip("Материал с палитрами, фактурой и настройками береговой обводки.")]
+        private Material chartMaterial;
         [Header("Маркеры карты")]
         [SerializeField, Range(0.5f, 4f), InspectorName("Толщина линий"),
             Tooltip("Толщина крестиков, окружностей, радиусов, стрелок и маршрута.")]
@@ -39,7 +41,7 @@ namespace BattleShip.Navigation
 
         private static readonly Color Background = new Color32(32, 62, 69, 255);
         private static readonly ChartView OverviewView = new ChartView(0, 0, 360, 180, 0, 2160, 1080);
-        private const string PaletteResource = "NavigationChartPalette/";
+
         private const double RasterPadding = 1.4;
         private const double RasterRefreshFraction = 0.09;
         private const float SelectionClickToleranceSquared = 25f;
@@ -118,26 +120,18 @@ namespace BattleShip.Navigation
             selectionCandidate = false;
             lifetime = new CancellationTokenSource();
             sourceDirectory = ResolveTerrainDirectory();
-            Shader shader = Resources.Load<Shader>("NavigationChart");
-            if (shader == null || !shader.isSupported)
+            if (chartMaterial == null)
+            {
+                failure = "Не назначен материал навигационной карты.";
+                return;
+            }
+            if (chartMaterial.shader == null || !chartMaterial.shader.isSupported)
             {
                 failure = "Шейдер навигационной карты недоступен.";
                 return;
             }
 
-            Texture2D colors = Resources.Load<Texture2D>(PaletteResource + "gradient");
-            Texture2D coast = Resources.Load<Texture2D>(PaletteResource + "gradient3");
-            Texture2D paper = Resources.Load<Texture2D>(PaletteResource + "Color");
-            if (colors == null || coast == null || paper == null)
-            {
-                failure = "Не удалось загрузить палитры и фактуру навигационной карты.";
-                return;
-            }
-
-            material = new Material(shader);
-            material.SetTexture("_ColorPalette", colors);
-            material.SetTexture("_CoastPalette", coast);
-            material.SetTexture("_Paper", paper);
+            material = new Material(chartMaterial);
         }
 
         private string ResolveTerrainDirectory()
@@ -433,7 +427,7 @@ namespace BattleShip.Navigation
             }
             if (task.IsCanceled)
                 return;
-            material.SetFloat("_OutlineStrength", coastlineWeight);
+
             if (overview == null)
             {
                 PaintOverview(task.Result);

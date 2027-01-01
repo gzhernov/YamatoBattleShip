@@ -9,6 +9,7 @@ namespace BattleShip.Navigation.Editor
     internal static class NavigationChartScene
     {
         private const string ScenePath = "Assets/NavMap/NavigationChart/NavigationChart.unity";
+        private const string MaterialPath = "Assets/NavMap/NavigationChart/Resources/NavigationChart.mat";
 
         [MenuItem("Tools/Navigation Chart/Open Scene")]
         private static void Open()
@@ -48,6 +49,8 @@ namespace BattleShip.Navigation.Editor
             NavigationChart chart = chartObject.AddComponent<NavigationChart>();
             var serializedChart = new SerializedObject(chart);
             serializedChart.FindProperty("mapViewport").objectReferenceValue = viewport;
+            serializedChart.FindProperty("chartMaterial").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
             serializedChart.ApplyModifiedPropertiesWithoutUndo();
             chartObject.AddComponent<NavigationChartSelectionLogger>();
             EditorSceneManager.SaveScene(scene, ScenePath);
