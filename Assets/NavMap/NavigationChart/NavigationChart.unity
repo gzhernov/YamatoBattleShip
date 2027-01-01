@@ -754,6 +754,7 @@ GameObject:
   - component: {fileID: 2128687413}
   - component: {fileID: 2128687415}
   - component: {fileID: 2128687414}
+  - component: {fileID: 2128687416}
   m_Layer: 0
   m_Name: Terrain_0_0_3ca41b4c-fc15-44a1-817a-d8ae12482584
   m_TagString: Untagged
@@ -836,6 +837,32 @@ Terrain:
   m_EnableHeightmapRayTracing: 1
   m_EnableTreesAndDetailsRayTracing: 0
   m_TreeMotionVectorModeOverride: 3
+--- !u!114 &2128687416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2128687412}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19e8e2da1d15a3f42b8434ec3bfd34db, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  plants:
+  - prefab: {fileID: 450295125676245104, guid: 2e6c0342af8f5cc47bbb0a217cc2f7e0, type: 3}
+    weight: 5
+    scaleRange: {x: 0.3, y: 0.53}
+  - prefab: {fileID: 4286949099860401444, guid: 0294e2ec213ef7642868932dde5e088f, type: 3}
+    weight: 3
+    scaleRange: {x: 0.65, y: 1.05}
+  - prefab: {fileID: 151550, guid: a97c402f591eca34b9d6b591c04a86ba, type: 3}
+    weight: 2
+    scaleRange: {x: 1, y: 1.4}
+  waterLevel: 0.03
+  maximumSlope: 36
+  spacing: 11
+  seed: 158022
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
