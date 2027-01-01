@@ -28,7 +28,7 @@ namespace BattleShip.Navigation.Editor
             var camera = new GameObject("Chart Camera").AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color32(32, 62, 69, 255);
-            camera.cullingMask = 0;
+            camera.cullingMask = ~0;
             camera.orthographic = true;
             var canvasObject = new GameObject("Navigation Chart Canvas", typeof(RectTransform),
                 typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
