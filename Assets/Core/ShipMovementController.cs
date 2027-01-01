@@ -58,6 +58,10 @@ public class ShipMovementController : MonoBehaviour
     public float SpeedEffectiveness => speedEffectiveness;
     public float RudderEffectiveness => rudderEffectiveness;
     public float TurnEffectiveness => turnEffectiveness;
+    public double WorldPositionX { get; private set; }
+    public double WorldPositionZ { get; private set; }
+
+    private Vector3 lastAppliedPosition;
 
     private ShipConfig Config => shipStatuses != null ? shipStatuses.ShipConfig : null;
 
@@ -71,6 +75,9 @@ public class ShipMovementController : MonoBehaviour
 
     private void Awake()
     {
+        lastAppliedPosition = transform.position;
+        WorldPositionX = lastAppliedPosition.x;
+        WorldPositionZ = lastAppliedPosition.z;
         ResolveReferences();
         RefreshRuntimeStatus();
     }
@@ -113,9 +120,16 @@ public class ShipMovementController : MonoBehaviour
     {
         float deltaTime = Time.deltaTime;
 
+        Vector3 position = transform.position;
+        // Учитываем внешнее перемещение корабля, например при смене точки спавна.
+        if (position.x != lastAppliedPosition.x)
+            WorldPositionX = position.x;
+        if (position.z != lastAppliedPosition.z)
+            WorldPositionZ = position.z;
+
         UpdateSpeed(deltaTime);
         UpdateSteering(deltaTime);
-        MoveShip(deltaTime);
+        MoveShip(position, deltaTime);
         PublishNavigationStatus();
         RefreshRuntimeStatus();
     }
@@ -267,26 +281,30 @@ public class ShipMovementController : MonoBehaviour
         if (Mathf.Approximately(currentYawRateDegreesPerSecond, 0f))
             return;
 
-        transform.RotateAround(
-            GetTurnPivotWorldPosition(config),
-            Vector3.up,
-            currentYawRateDegreesPerSecond * deltaTime
-        );
+        float yaw = currentYawRateDegreesPerSecond * deltaTime;
+        Vector3 pivotOffset = transform.forward * (MovementDirectionMultiplier * config.TurnPivotForwardOffset);
+        Vector3 rotatedOffset = Quaternion.AngleAxis(yaw, Vector3.up) * pivotOffset;
+        WorldPositionX += (double)pivotOffset.x - rotatedOffset.x;
+        WorldPositionZ += (double)pivotOffset.z - rotatedOffset.z;
+        transform.Rotate(Vector3.up, yaw, Space.World);
     }
 
-    private void MoveShip(float deltaTime)
+    private void MoveShip(Vector3 position, float deltaTime)
     {
         if (Mathf.Approximately(currentSpeedUnityUnitsPerSecond, 0f))
+        {
+            lastAppliedPosition = position;
             return;
+        }
 
-        Vector3 movementDirectionVector = transform.forward * MovementDirectionMultiplier;
-        transform.position += movementDirectionVector * currentSpeedUnityUnitsPerSecond * deltaTime;
-    }
+        Vector3 direction = transform.forward * MovementDirectionMultiplier;
+        double distance = (double)currentSpeedUnityUnitsPerSecond * deltaTime;
+        WorldPositionX += direction.x * distance;
+        WorldPositionZ += direction.z * distance;
 
-    private Vector3 GetTurnPivotWorldPosition(ShipConfig config)
-    {
-        Vector3 actualForwardDirection = transform.forward * MovementDirectionMultiplier;
-        return transform.position + actualForwardDirection * config.TurnPivotForwardOffset;
+        transform.position = new Vector3((float)WorldPositionX, position.y + (float)(direction.y * distance),
+            (float)WorldPositionZ);
+        lastAppliedPosition = transform.position;
     }
 
     private void RefreshConvertedSpeeds()

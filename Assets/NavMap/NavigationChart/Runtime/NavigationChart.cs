@@ -42,6 +42,11 @@ namespace BattleShip.Navigation
         private static readonly Color Background = new Color32(32, 62, 69, 255);
         private static readonly ChartView OverviewView = new ChartView(0, 0, 360, 180, 0, 2160, 1080);
 
+        private const int OwnShipStartScale = 20;
+        private const float OwnShipIconSize = 18;
+        private static readonly Color OwnShipOutline = new Color32(9, 35, 44, 255);
+        private static readonly Color OwnShipColor = new Color32(108, 239, 255, 255);
+
         private const double RasterPadding = 1.4;
         private const double RasterRefreshFraction = 0.09;
         private const float SelectionClickToleranceSquared = 25f;
@@ -53,6 +58,8 @@ namespace BattleShip.Navigation
         internal string TerrainSourceDirectory => sourceDirectory ?? ResolveTerrainDirectory();
 
         private double longitude, latitude;
+        private ShipMovementController ownShip;
+        private double ownShipOriginLongitude, ownShipOriginLatitude;
         private int zoom;
         private string sourceDirectory, failure;
         private ChartData data;
@@ -91,6 +98,15 @@ namespace BattleShip.Navigation
             || eraser.IsActive || ruler.IsActive || protractor.IsActive;
         private double PixelsPerDegree => ChartData.MetresPerDegree / ChartData.Zooms[zoom] * (Viewport.width / 1050.0);
 
+        internal void SetOwnShip(ShipMovementController ship, double originLongitude, double originLatitude)
+        {
+            ownShip = ship;
+            ownShipOriginLongitude = originLongitude;
+            ownShipOriginLatitude = originLatitude;
+            if (isActiveAndEnabled)
+                FocusOwnShip();
+        }
+
         private void OnEnable()
         {
             failure = null;
@@ -115,6 +131,7 @@ namespace BattleShip.Navigation
             zoom = Mathf.Clamp(startZoom - 1, 0, ChartData.Zooms.Length - 1);
             longitude = startLongitude;
             latitude = startLatitude;
+            FocusOwnShip();
             failure = null;
             requested = default;
             displayed = default;
@@ -609,6 +626,7 @@ namespace BattleShip.Navigation
                 eraser.Draw(view, currentPointer);
                 ruler.Draw(view, currentPointer, longitude, latitude, scale,
                     markerLineThickness, markerSavedLineColor, markerActiveLineColor);
+                DrawOwnShip(view, scale);
                 DrawMapCursor(view);
                 return;
             }
@@ -628,6 +646,49 @@ namespace BattleShip.Navigation
             float messageWidth = Mathf.Min(view.width, 720);
             ChartDrawing.Label(new Rect(view.center.x - messageWidth / 2, view.center.y - 63, messageWidth, 126), message, statusStyle);
             DrawMapCursor(view);
+        }
+
+        private (double longitude, double latitude) GetOwnShipCoordinates()
+        {
+            return (ownShipOriginLongitude + ownShip.WorldPositionX / ChartData.MetresPerDegree,
+                ownShipOriginLatitude + ownShip.WorldPositionZ / ChartData.MetresPerDegree);
+        }
+
+        private void FocusOwnShip()
+        {
+            if (ownShip == null)
+                return;
+
+            zoom = Mathf.Max(0, Array.IndexOf(ChartData.Zooms, OwnShipStartScale));
+            (longitude, latitude) = GetOwnShipCoordinates();
+            if (Viewport.width > 0)
+                Constrain();
+        }
+
+        private void DrawOwnShip(Rect view, double scale)
+        {
+            if (ownShip == null)
+                return;
+
+            (double shipLongitude, double shipLatitude) = GetOwnShipCoordinates();
+            var point = new Vector2(view.center.x + (float)(Wrap(shipLongitude - longitude) * scale),
+                view.center.y - (float)((shipLatitude - latitude) * scale));
+            if (!view.Contains(point))
+                return;
+
+            Vector2 size = Vector2.one * OwnShipIconSize;
+            Vector2 border = Vector2.one * 3;
+            var iconRect = new Rect(point - size / 2, size);
+            Color previousColor = ChartDrawing.Color;
+            Matrix4x4 previousMatrix = ChartDrawing.Matrix;
+            ChartDrawing.RotateAroundPivot(45, point);
+            ChartDrawing.Color = OwnShipOutline;
+            ChartDrawing.DrawTexture(iconRect, Texture2D.whiteTexture);
+            ChartDrawing.Color = OwnShipColor;
+            ChartDrawing.DrawTexture(new Rect(iconRect.position + border, iconRect.size - 2 * border),
+                Texture2D.whiteTexture);
+            ChartDrawing.Matrix = previousMatrix;
+            ChartDrawing.Color = previousColor;
         }
 
         private void DrawSelectedTile(Rect view, double scale)
