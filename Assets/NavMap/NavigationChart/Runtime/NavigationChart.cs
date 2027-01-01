@@ -50,6 +50,8 @@ namespace BattleShip.Navigation
         public string SelectedTileName => selectedTileName;
         public event Action<string> TileSelected;
 
+        internal string TerrainSourceDirectory => sourceDirectory ?? ResolveTerrainDirectory();
+
         private double longitude, latitude;
         private int zoom;
         private string sourceDirectory, failure;

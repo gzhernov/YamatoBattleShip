@@ -5,20 +5,33 @@ namespace BattleShip.Navigation
 {
     internal sealed class TerrainArchiveReader : IDisposable
     {
+        private readonly string dataDirectory;
+        private readonly TerrainArchiveIndex index;
         private readonly FileStream archive;
         private readonly object readLock = new object();
 
-        public TerrainArchiveReader(string path, long expectedLength)
+        public TerrainArchiveReader(string terrainDirectory)
         {
-            archive = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.RandomAccess);
-            if (archive.Length == expectedLength)
+            dataDirectory = Path.Combine(terrainDirectory, "Data");
+            index = new TerrainArchiveIndex(Path.Combine(dataDirectory, "TerrainData.BFI"));
+            archive = new FileStream(Path.Combine(dataDirectory, "TerrainData.BFD"),
+                FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.RandomAccess);
+            if (archive.Length == index.ArchiveLength)
                 return;
 
             archive.Dispose();
             throw new InvalidDataException("Размер TerrainData.BFD не соответствует индексу.");
         }
 
-        public byte[] ReadTile(TerrainArchiveEntry entry)
+        public byte[] ReadTile(string tileName)
+        {
+            string localTile = Path.Combine(dataDirectory, tileName, tileName + ".ZHF");
+            return File.Exists(localTile)
+                ? TerrainTileDecoder.Decode(File.ReadAllBytes(localTile), isZhf: true)
+                : ReadArchiveTile(index.GetEntry(tileName));
+        }
+
+        private byte[] ReadArchiveTile(TerrainArchiveEntry entry)
         {
             byte[] data;
             lock (readLock)

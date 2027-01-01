@@ -91,6 +91,8 @@ ExportedObj/
 *.meta
 *.unity
 *.mat
+!/Assets/NavMap/NavigationChart/Resources/NavigationChartTerrainPalette.png.meta
+!/Assets/NavMap/NavigationChart/Runtime/NavigationChartTerrain.cs.meta
 
 
 # Unity3D generated file on crash reports

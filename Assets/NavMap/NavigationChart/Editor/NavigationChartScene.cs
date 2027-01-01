@@ -10,6 +10,7 @@ namespace BattleShip.Navigation.Editor
     {
         private const string ScenePath = "Assets/NavMap/NavigationChart/NavigationChart.unity";
         private const string MaterialPath = "Assets/NavMap/NavigationChart/Resources/NavigationChart.mat";
+        private const string TerrainPalettePath = "Assets/NavMap/NavigationChart/Resources/NavigationChartTerrainPalette.png";
 
         [MenuItem("Tools/Navigation Chart/Open Scene")]
         private static void Open()
@@ -53,6 +54,22 @@ namespace BattleShip.Navigation.Editor
                 AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
             serializedChart.ApplyModifiedPropertiesWithoutUndo();
             chartObject.AddComponent<NavigationChartSelectionLogger>();
+
+            var terrain = new SerializedObject(camera.gameObject.AddComponent<NavigationChartTerrain>());
+            terrain.FindProperty("chart").objectReferenceValue = chart;
+            terrain.FindProperty("previewCamera").objectReferenceValue = camera;
+            terrain.FindProperty("terrainShader").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Shader>("Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader");
+            terrain.FindProperty("heightPalette").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Texture2D>(TerrainPalettePath);
+            terrain.ApplyModifiedPropertiesWithoutUndo();
+            var visibility = new SerializedObject(camera.gameObject.AddComponent<MapVisibilityController>());
+            visibility.FindProperty("mapObject").objectReferenceValue = canvasObject;
+            visibility.ApplyModifiedPropertiesWithoutUndo();
+
+            var light = new GameObject("Направленный свет").AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.transform.rotation = Quaternion.Euler(45, -30, 0);
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
     }

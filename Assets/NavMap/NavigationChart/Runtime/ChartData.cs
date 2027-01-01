@@ -16,7 +16,6 @@ namespace BattleShip.Navigation
         private readonly string root;
         private readonly FileStream overview;
         private readonly FileStream regional;
-        private readonly TerrainArchiveIndex archiveIndex;
         private readonly TerrainArchiveReader archive;
         private readonly Cache regionalRows = new Cache(384);
         private readonly Cache detailTiles = new Cache(48);
@@ -57,8 +56,7 @@ namespace BattleShip.Navigation
             {
                 overview = Open("Maps/Map1/4320_2160.raw", 4320L * 2160);
                 regional = Open("Maps/Map2/21600_10800.raw", 21600L * 10800);
-                archiveIndex = new TerrainArchiveIndex(Path.Combine(root, "Data", "TerrainData.BFI"));
-                archive = new TerrainArchiveReader(Path.Combine(root, "Data", "TerrainData.BFD"), archiveIndex.ArchiveLength);
+                archive = new TerrainArchiveReader(root);
             }
             catch
             {
@@ -152,13 +150,8 @@ namespace BattleShip.Navigation
             byte[] tile = detailTiles.Find(key);
             if (tile != null)
                 return tile;
-            int west = tileX - 180;
-            int north = 90 - tileY;
-            string name = TileName(west, north);
-            string file = Path.Combine(root, "Data", name, name + ".ZHF");
-            tile = File.Exists(file)
-                ? TerrainTileDecoder.Decode(File.ReadAllBytes(file), isZhf: true)
-                : archive.ReadTile(archiveIndex.GetEntry(name));
+
+            tile = archive.ReadTile(TileName(tileX - 180, 90 - tileY));
             detailTiles.Add(key, tile);
             return tile;
         }
