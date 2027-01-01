@@ -91,6 +91,8 @@ ExportedObj/
 *.meta
 *.unity
 *.mat
+!/Assets/NavMap/NavigationChart/Resources/NavigationChart.mat
+!/Assets/NavMap/NavigationChart/Resources/NavigationChart.mat.meta
 !/Assets/NavMap/NavigationChart/Resources/NavigationChartTerrainPalette.png.meta
 !/Assets/NavMap/NavigationChart/Runtime/NavigationChartTerrain.cs.meta
 
@@ -183,3 +185,9 @@ InitTestScene*.unity*
 /UIElementsSchema/UnityEditor.UIElements.ProjectSettings.xsd
 /UIElementsSchema/UnityEditor.UIElements.xsd
 /UIElementsSchema/UnityEngine.UIElements.xsd
+/Assets/NavMap/Terrain/Maps/Map2/21600_10800.raw
+/Assets/NavMap/Terrain/Maps/Map1/4320_2160.raw
+/Assets/Oslyabya/Oslyabya.prefab
+/Assets/NavMap/Terrain/Data/TerrainData.BFD
+/Assets/NavMap/Terrain/Data/TerrainData.BFI
+/Assets/NavMap/Terrain/Data/W158N022/W158N022.ZHF

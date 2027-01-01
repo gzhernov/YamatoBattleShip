@@ -131,7 +131,6 @@ GameObject:
   - component: {fileID: 1003}
   - component: {fileID: 1005}
   - component: {fileID: 1004}
-  - component: {fileID: 1006}
   m_Layer: 0
   m_Name: Chart Camera
   m_TagString: MainCamera
@@ -262,25 +261,6 @@ MonoBehaviour:
     m_MipBias: 0
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
---- !u!114 &1006
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5968ed165fd19294c9eb138783904f83, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BattleShip.Navigation.NavigationChartTerrain
-  chart: {fileID: 2003}
-  previewCamera: {fileID: 0}
-  terrainShader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
-  heightPalette: {fileID: 2800000, guid: 04fdc8a906472f440ae7855bf48cd78b, type: 3}
-  terrainWidth: 1000
-  terrainDepth: 1000
-  terrainHeight: 100
 --- !u!1 &2001
 GameObject:
   m_ObjectHideFlags: 0
@@ -468,6 +448,115 @@ MonoBehaviour:
   m_BlockingMask:
     serializedVersion: 2
     m_Bits: 4294967295
+--- !u!1 &115702297
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 115702299}
+  - component: {fileID: 115702298}
+  m_Layer: 0
+  m_Name: TerrainController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &115702298
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 115702297}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5968ed165fd19294c9eb138783904f83, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  chart: {fileID: 2003}
+  previewCamera: {fileID: 0}
+  heightPalette: {fileID: 2800000, guid: 04fdc8a906472f440ae7855bf48cd78b, type: 3}
+  terrainWidth: 1000
+  terrainDepth: 1000
+  terrainHeight: 50
+  fallbackSeaLevel: 0
+  textureTerrain: 1
+  scatterTrees: 1
+  forestProfiles:
+  - forestName: Forest
+    plants:
+    - prefab: {fileID: 4286949099860401444, guid: 0294e2ec213ef7642868932dde5e088f, type: 3}
+      weight: 3
+      scaleRange: {x: 0.65, y: 1.05}
+    - prefab: {fileID: 151550, guid: a97c402f591eca34b9d6b591c04a86ba, type: 3}
+      weight: 2
+      scaleRange: {x: 1, y: 1.4}
+  - forestName: Forest_autumn
+    plants:
+    - prefab: {fileID: 4286949099860401444, guid: 0294e2ec213ef7642868932dde5e088f, type: 3}
+      weight: 3
+      scaleRange: {x: 0.65, y: 1.05}
+    - prefab: {fileID: 151550, guid: a97c402f591eca34b9d6b591c04a86ba, type: 3}
+      weight: 2
+      scaleRange: {x: 1, y: 1.4}
+  - forestName: Forest_winter
+    plants:
+    - prefab: {fileID: 4286949099860401444, guid: 0294e2ec213ef7642868932dde5e088f, type: 3}
+      weight: 3
+      scaleRange: {x: 0.65, y: 1.05}
+    - prefab: {fileID: 151550, guid: a97c402f591eca34b9d6b591c04a86ba, type: 3}
+      weight: 2
+      scaleRange: {x: 1, y: 1.4}
+  - forestName: Alpine
+    plants:
+    - prefab: {fileID: 4286949099860401444, guid: 0294e2ec213ef7642868932dde5e088f, type: 3}
+      weight: 3
+      scaleRange: {x: 0.65, y: 1.05}
+  - forestName: Alpine_winter
+    plants:
+    - prefab: {fileID: 4286949099860401444, guid: 0294e2ec213ef7642868932dde5e088f, type: 3}
+      weight: 3
+      scaleRange: {x: 0.65, y: 1.05}
+  - forestName: Jungle
+    plants:
+    - prefab: {fileID: 450295125676245104, guid: 2e6c0342af8f5cc47bbb0a217cc2f7e0, type: 3}
+      weight: 5
+      scaleRange: {x: 0.3, y: 0.53}
+    - prefab: {fileID: 4286949099860401444, guid: 0294e2ec213ef7642868932dde5e088f, type: 3}
+      weight: 3
+      scaleRange: {x: 0.65, y: 1.05}
+    - prefab: {fileID: 151550, guid: a97c402f591eca34b9d6b591c04a86ba, type: 3}
+      weight: 2
+      scaleRange: {x: 1, y: 1.4}
+  month: 6
+  day: 15
+  maximumSlope: 36
+  spacing: 12
+  maxPlantingPoints: 250000
+  seed: 158022
+  surfaceResolution: 512
+  showSurfaceGrid: 1
+  surfaceGridHeight: 10
+  surfaceGridColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+--- !u!4 &115702299
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 115702297}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 154.62369, y: 11.388608, z: -71.72042}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &547971716
 GameObject:
   m_ObjectHideFlags: 0
@@ -589,6 +678,129 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+--- !u!1 &717677575
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 717677578}
+  - component: {fileID: 717677577}
+  - component: {fileID: 717677576}
+  m_Layer: 0
+  m_Name: Ocean (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &717677576
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 717677575}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f63235a3a133804593f4348e83f77ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _version: 0
+  _showOceanData: 1
+  _guiVisible: 1
+  _drawLodDatasActualSize: 0
+  _pausedScroll: 0
+  _drawAnimWaves: 1
+  _drawDynWaves: 0
+  _drawFoam: 0
+  _drawFlow: 0
+  _drawShadow: 0
+  _drawSeaFloorDepth: 0
+  _drawClipSurface: 0
+--- !u!114 &717677577
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 717677575}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dde37eff0f7685f41902f400d1de0c6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _version: 0
+  _globalWindSpeed: 150
+  _viewpoint: {fileID: 0}
+  _camera: {fileID: 0}
+  _teleportThreshold: 10
+  _timeProvider: {fileID: 0}
+  _primaryLight: {fileID: 547971718}
+  _searchForPrimaryLightOnStartup: 1
+  _material: {fileID: 2100000, guid: a6225161aeed1b4498458e238f08ce11, type: 2}
+  _waterTilePrefab: {fileID: 0}
+  _layerName: 
+  _layer: 4
+  _overrideGravity: 0
+  _gravity: -9.8
+  _gravityMultiplier: 1
+  _waterBodyCulling: 1
+  _minScale: 4
+  _maxScale: 256
+  _dropDetailHeightBasedOnWaves: 0.2
+  _lodDataResolution: 384
+  _geometryDownSampleFactor: 4
+  _lodCount: 7
+  _extentsSizeMultiplier: 100
+  _renderingLayerMask: 255
+  _simSettingsAnimatedWaves: {fileID: 11400000, guid: 78bc75eaffbf71d4c87e610d2b78940c, type: 2}
+  _createSeaFloorDepthData: 1
+  _simSettingsSeaFloorDepth: {fileID: 0}
+  _createFoamSim: 1
+  _simSettingsFoam: {fileID: 11400000, guid: dcc8f1b1a5292f046ac8cc6c45952751, type: 2}
+  _createDynamicWaveSim: 1
+  _simSettingsDynamicWaves: {fileID: 0}
+  _createFlowSim: 1
+  _simSettingsFlow: {fileID: 0}
+  _createShadowData: 1
+  _simSettingsShadow: {fileID: 0}
+  _createClipSurfaceData: 0
+  _simSettingsClipSurface: {fileID: 0}
+  _defaultClippingState: 0
+  _createAlbedoData: 0
+  _settingsAlbedo: {fileID: 0}
+  _surfaceSelfIntersectionFixMode: 2
+  _underwaterCullLimit: 0.001
+  _verifyOpaqueAndDepthTexturesEnabled: 1
+  _showOceanProxyPlane: 0
+  _editModeFPS: 30
+  _followSceneCamera: 1
+  _heightQueries: 1
+  _debug:
+    _attachDebugGUI: 0
+    _showOceanTileGameObjects: 0
+    _disableFollowViewpoint: 0
+    _destroyResourcesInOnDisable: 0
+    _forceBatchMode: 0
+    _forceNoGPU: 0
+--- !u!4 &717677578
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 717677575}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1071526738
 GameObject:
   m_ObjectHideFlags: 0
@@ -605,7 +817,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1071526739
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -628,7 +840,7 @@ Transform:
   m_GameObject: {fileID: 1071526738}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: -502}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -847,8 +1059,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 19e8e2da1d15a3f42b8434ec3bfd34db, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   plants:
   - prefab: {fileID: 450295125676245104, guid: 2e6c0342af8f5cc47bbb0a217cc2f7e0, type: 3}
     weight: 5
@@ -859,14 +1071,24 @@ MonoBehaviour:
   - prefab: {fileID: 151550, guid: a97c402f591eca34b9d6b591c04a86ba, type: 3}
     weight: 2
     scaleRange: {x: 1, y: 1.4}
-  waterLevel: 0.03
-  maximumSlope: 36
-  spacing: 11
+  waterLevel: 0.206
+  maximumSlope: 81.3
+  spacing: 5
   seed: 158022
+  textureTerrain: 1
+  tileName: W158N022
+  month: 6
+  day: 15
+  surfaceResolution: 512
+  showSurfaceGrid: 0
+  surfaceGridHeight: 10
+  surfaceGridColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 717677578}
+  - {fileID: 115702299}
   - {fileID: 1002}
   - {fileID: 3002}
   - {fileID: 1253133531}

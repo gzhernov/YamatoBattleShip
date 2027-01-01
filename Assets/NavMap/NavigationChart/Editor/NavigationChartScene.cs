@@ -58,10 +58,9 @@ namespace BattleShip.Navigation.Editor
             var terrain = new SerializedObject(camera.gameObject.AddComponent<NavigationChartTerrain>());
             terrain.FindProperty("chart").objectReferenceValue = chart;
             terrain.FindProperty("previewCamera").objectReferenceValue = camera;
-            terrain.FindProperty("terrainShader").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<Shader>("Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader");
             terrain.FindProperty("heightPalette").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<Texture2D>(TerrainPalettePath);
+            ConfigureForestProfiles(terrain);
             terrain.ApplyModifiedPropertiesWithoutUndo();
             var visibility = new SerializedObject(camera.gameObject.AddComponent<MapVisibilityController>());
             visibility.FindProperty("mapObject").objectReferenceValue = canvasObject;
@@ -71,6 +70,38 @@ namespace BattleShip.Navigation.Editor
             light.type = LightType.Directional;
             light.transform.rotation = Quaternion.Euler(45, -30, 0);
             EditorSceneManager.SaveScene(scene, ScenePath);
+        }
+        private static void ConfigureForestProfiles(SerializedObject terrain)
+        {
+            const string root = "Assets/Plugins/Crest/Crest-Examples/PirateCove/Props/";
+            GameObject palm = AssetDatabase.LoadAssetAtPath<GameObject>(root + "Yughues Free Palm Trees/Palm_single_LOD.prefab");
+            GameObject tree = AssetDatabase.LoadAssetAtPath<GameObject>(root + "Sketchfab_FREE/by_v124entkl/low-poly-realistic-trees-pack/real-tree_01_LOD.prefab");
+            GameObject bush = AssetDatabase.LoadAssetAtPath<GameObject>(root + "Stylized Vegetation Pack Free/Prefabs/Bush_01.prefab");
+            string[] names = { "Forest", "Forest_autumn", "Forest_winter", "Alpine", "Alpine_winter", "Jungle" };
+            SerializedProperty profiles = terrain.FindProperty("forestProfiles");
+            profiles.arraySize = names.Length;
+            for (int i = 0; i < names.Length; i++)
+            {
+                SerializedProperty profile = profiles.GetArrayElementAtIndex(i);
+                profile.FindPropertyRelative("forestName").stringValue = names[i];
+                SerializedProperty plants = profile.FindPropertyRelative("plants");
+                bool jungle = names[i] == "Jungle";
+                bool hasBush = jungle || names[i].StartsWith("Forest");
+                plants.arraySize = 1 + (jungle ? 1 : 0) + (hasBush ? 1 : 0);
+                int index = 0;
+                if (jungle)
+                    ConfigurePlant(plants.GetArrayElementAtIndex(index++), palm, 5f, new Vector2(0.3f, 0.53f));
+                ConfigurePlant(plants.GetArrayElementAtIndex(index++), tree, 3f, new Vector2(0.65f, 1.05f));
+                if (hasBush)
+                    ConfigurePlant(plants.GetArrayElementAtIndex(index), bush, 2f, new Vector2(1f, 1.4f));
+            }
+        }
+
+        private static void ConfigurePlant(SerializedProperty plant, GameObject prefab, float weight, Vector2 scale)
+        {
+            plant.FindPropertyRelative("prefab").objectReferenceValue = prefab;
+            plant.FindPropertyRelative("weight").floatValue = weight;
+            plant.FindPropertyRelative("scaleRange").vector2Value = scale;
         }
     }
 }

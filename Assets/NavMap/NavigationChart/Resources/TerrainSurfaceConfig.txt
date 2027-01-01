@@ -1,0 +1,259 @@
+; Terrain generarion configuration file
+
+;general settings
+
+[Terrain]
+TypeImageDimX=2160
+TypeImageDimY=1080
+UrbanismDimX=4320
+UrbanismDimY=2160
+DefaultTerrType=0
+TerrTypesNo=11
+TexTilesPerKM=4
+DetailTextureTileFactor=2
+MaxHeightForTex01=5	; maximum height for the vertex to be mapped with Tex01, above will be mapped with Tex02
+MinGradientValue=0.15	; starting gradient used to blend the level area texture (Tex01 or Tex02) with the slope texture Tex03
+MaxGradientValue=0.3	; end gradient, both start and end have betweeb 0 and 1 values, 0 - horizontal, 1 perfect vertical
+TransparencyStart=0.7
+TransparencyEnd=0.9
+
+;conversion from image index to game terrain type, from IDX 6=2 means index 6 in the raw will specify terrain type 2
+
+[IdxConversion]
+IDX 1=2       ;Polar Deserts
+IDX 2=2       ;Arctic Tundra
+IDX 3=3       ;Typical Tundra
+IDX 4=3       ;Southern Tundra
+IDX 5=3       ;Forest-Tundra
+IDX 6=0       ;Northern Taiga
+IDX 7=0       ;Central Taiga
+IDX 8=0       ;Southern Taiga
+IDX 9=0       ;Subtaiga
+IDX 10=0      ;Mesophytic Forests
+IDX 11=0      ;Hemixerophytic Forests
+IDX 12=0      ;Forest-Steppes
+IDX 13=4      ;Grasslands
+IDX 14=5      ;Semideserts
+IDX 15=5      ;Deserts
+IDX 16=5      ;Extremely Arid Deserts
+IDX 20=6      ;Rain Forests
+IDX 21=6      ;Humid Forests
+IDX 22=6      ;Seasonally Wet Forests & Woodlands
+IDX 23=6      ;Seasonally Wet Forests
+IDX 24=0      ;Dry Forests, Woodlands, & Shrublands
+IDX 25=0      ;Dry Forests
+IDX 26=0      ;Open Woodlands
+IDX 30=7      ;Wet Savannas
+IDX 31=7      ;Dry Savannas
+IDX 32=7      ;Desert-like Savannas
+IDX 36=6      ;Mangrove
+IDX 37=1      ;Oceanic Meadows
+IDX 40=1      ;Mountain Vegetation
+IDX 45=4      ;Lakes/Reservoirs
+IDX 46=2      ;Glaciers
+IDX 48=8      ;Polar Ice Cap
+
+;terrain types definition files, sand, plain area texture, slope texture, high altitude texture
+
+;temperate(zapada mica iarna) - TerrainType=0
+[TerrainTypeDef01]
+TerrainType=0
+StartDate=0101
+EndDate=0231
+ForestName=Forest_winter
+Tex01=data/Terrain/Textures/Sand02.tga
+Tex02=data/Terrain/Textures/Snow02.tga
+Tex03=data/Terrain/Textures/Rock02.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+[TerrainTypeDef02]
+TerrainType=0
+StartDate=0301
+EndDate=0831
+ForestName=Forest
+Tex01=data/Terrain/Textures/Sand02.tga
+Tex02=data/Terrain/Textures/Grass02.tga
+Tex03=data/Terrain/Textures/Rock02.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+[TerrainTypeDef03]
+TerrainType=0
+StartDate=0901
+EndDate=1131
+ForestName=Forest_autumn
+Tex01=data/Terrain/Textures/Sand02.tga
+Tex02=data/Terrain/Textures/Grass03.tga
+Tex03=data/Terrain/Textures/Rock02.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+[TerrainTypeDef04]
+TerrainType=0
+StartDate=1201
+EndDate=1231
+ForestName=Forest_winter
+Tex01=data/Terrain/Textures/Sand02.tga
+Tex02=data/Terrain/Textures/Snow02.tga
+Tex03=data/Terrain/Textures/Rock02.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+;temperate alpina (cu zapada iarna)
+[TerrainTypeDef05]
+TerrainType=1
+StartDate=0101
+EndDate=0431
+ForestName=Alpine_winter
+Tex01=data/Terrain/Textures/Stone01.tga
+Tex02=data/Terrain/Textures/Snow01.tga
+Tex03=data/Terrain/Textures/Rock03.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+[TerrainTypeDef06]
+TerrainType=1
+StartDate=0501
+EndDate=1031
+ForestName=Alpine
+Tex01=data/Terrain/Textures/Stone01.tga
+Tex02=data/Terrain/Textures/Grass02.tga
+Tex03=data/Terrain/Textures/Rock03.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+[TerrainTypeDef07]
+TerrainType=1
+StartDate=1101
+EndDate=1231
+ForestName=Alpine_winter
+Tex01=data/Terrain/Textures/Stone01.tga
+Tex02=data/Terrain/Textures/Snow02.tga
+Tex03=data/Terrain/Textures/Rock03.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+
+;zone polare
+[TerrainTypeDef08]
+TerrainType=2
+StartDate=0101
+EndDate=0431
+Tex01=data/Terrain/Textures/Snow01.tga
+Tex02=data/Terrain/Textures/Snow01.tga
+Tex03=data/Terrain/Textures/Ice01.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+[TerrainTypeDef09]
+TerrainType=2
+StartDate=0501
+EndDate=0931
+Tex01=data/Terrain/Textures/Stone05.tga
+Tex02=data/Terrain/Textures/Snow02.tga
+Tex03=data/Terrain/Textures/Rock12.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+[TerrainTypeDef10]
+TerrainType=2
+StartDate=1001
+EndDate=1231
+Tex01=data/Terrain/Textures/Snow01.tga
+Tex02=data/Terrain/Textures/Snow01.tga
+Tex03=data/Terrain/Textures/Ice01.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+;arctic tundra
+[TerrainTypeDef11]
+TerrainType=3
+StartDate=0101
+EndDate=0431
+ForestName=Alpine_winter
+Tex01=data/Terrain/Textures/Snow01.tga
+Tex02=data/Terrain/Textures/Snow01.tga
+Tex03=data/Terrain/Textures/Ice01.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+[TerrainTypeDef12]
+TerrainType=3
+StartDate=0501
+EndDate=0931
+ForestName=Alpine_winter
+Tex01=data/Terrain/Textures/Stone05.tga
+Tex02=data/Terrain/Textures/Snow02.tga
+Tex03=data/Terrain/Textures/Rock12.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+[TerrainTypeDef13]
+TerrainType=3
+StartDate=1001
+EndDate=1231
+ForestName=Alpine_winter
+Tex01=data/Terrain/Textures/Snow01.tga
+Tex02=data/Terrain/Textures/Snow01.tga
+Tex03=data/Terrain/Textures/Ice01.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+;grassland, open areas
+[TerrainTypeDef14]
+TerrainType=4
+StartDate=0101
+EndDate=0231
+Tex01=data/Terrain/Textures/Sand02.tga
+Tex02=data/Terrain/Textures/Snow02.tga
+Tex03=data/Terrain/Textures/Rock02.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+[TerrainTypeDef15]
+TerrainType=4
+StartDate=0301
+EndDate=1031
+Tex01=data/Terrain/Textures/Sand02.tga
+Tex02=data/Terrain/Textures/Grass02.tga
+Tex03=data/Terrain/Textures/Rock02.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+[TerrainTypeDef16]
+TerrainType=4
+StartDate=1101
+EndDate=1231
+Tex01=data/Terrain/Textures/Sand02.tga
+Tex02=data/Terrain/Textures/Snow02.tga
+Tex03=data/Terrain/Textures/Rock02.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+;desert
+[TerrainTypeDef17]
+TerrainType=5
+StartDate=0101
+EndDate=1231
+Tex01=data/Terrain/Textures/Sand04.tga
+Tex02=data/Terrain/Textures/Sand02.tga
+Tex03=data/Terrain/Textures/Rock10.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+;tropical forest
+[TerrainTypeDef18]
+TerrainType=6
+StartDate=0101
+EndDate=1231
+ForestName=Jungle
+Tex01=data/Terrain/Textures/Sand02.tga
+Tex02=data/Terrain/Textures/Grass01.tga
+Tex03=data/Terrain/Textures/Rock02.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+;savana
+[TerrainTypeDef19]
+TerrainType=7
+StartDate=0101
+EndDate=1231
+ForestName=Jungle
+Tex01=data/Terrain/Textures/Sand02.tga
+Tex02=data/Terrain/Textures/Grass03.tga
+Tex03=data/Terrain/Textures/Rock02.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
+;Polar Ice Cap
+[TerrainTypeDef20]
+TerrainType=8
+StartDate=0101
+EndDate=1231
+Tex01=data/Terrain/Textures/Snow01.tga
+Tex02=data/Terrain/Textures/Snow01.tga
+Tex03=data/Terrain/Textures/Ice01.tga
+Tex04=data/Terrain/Textures/Detaile.tga
+
