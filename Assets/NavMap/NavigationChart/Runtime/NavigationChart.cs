@@ -44,6 +44,7 @@ namespace BattleShip.Navigation
         private static readonly ChartView OverviewView = new ChartView(0, 0, 360, 180, 0, 2160, 1080);
 
         private const int OwnShipStartScale = 20;
+        private const int PlayerMarkerSize = 32;
 
         private const double RasterPadding = 1.4;
         private const double RasterRefreshFraction = 0.09;
@@ -72,6 +73,7 @@ namespace BattleShip.Navigation
         private bool drag;
         private Texture2D defaultCursor, dragCursor;
         private Texture2D mapCursor;
+        private Texture2D playerMarkerTexture;
         private bool mapCursorHidden, previousCursorVisible;
         private bool selectionCandidate;
         private Vector2 selectionPressPointer;
@@ -174,6 +176,9 @@ namespace BattleShip.Navigation
             canvasDrawing?.Dispose();
             canvasDrawing = null;
             mapCanvas = null;
+            if (playerMarkerTexture != null)
+                Destroy(playerMarkerTexture);
+            playerMarkerTexture = null;
             ReleaseMapCursor();
             pencil.ReleaseCursor();
             compass.ReleaseCursor();
@@ -678,6 +683,12 @@ namespace BattleShip.Navigation
             if (!view.Contains(point))
                 return;
 
+            if (marker.Type == ChartMarkerType.PlayerShip)
+            {
+                DrawPlayerMarker(point, marker.Rotation, view.width);
+                return;
+            }
+
             Vector2 size = Vector2.one * marker.Size;
             Vector2 border = Vector2.one * 3;
             var iconRect = new Rect(point - size / 2, size);
@@ -691,6 +702,57 @@ namespace BattleShip.Navigation
                 Texture2D.whiteTexture);
             ChartDrawing.Matrix = previousMatrix;
             ChartDrawing.Color = previousColor;
+        }
+
+        private void DrawPlayerMarker(Vector2 center, float courseDegrees, float viewWidth)
+        {
+            if (playerMarkerTexture == null)
+                playerMarkerTexture = CreatePlayerMarkerTexture();
+
+            float unit = Mathf.Clamp(viewWidth / 1024f, 0.75f, 3f);
+            Vector2 size = Vector2.one * (PlayerMarkerSize * unit);
+            Color previousColor = ChartDrawing.Color;
+            Matrix4x4 previousMatrix = ChartDrawing.Matrix;
+            ChartDrawing.Color = markerSavedLineColor;
+            // При курсе на север хвостик указывает на юг.
+            ChartDrawing.RotateAroundPivot(courseDegrees + 90f, center);
+            ChartDrawing.DrawTexture(new Rect(center - size / 2, size), playerMarkerTexture);
+            ChartDrawing.Matrix = previousMatrix;
+            ChartDrawing.Color = previousColor;
+        }
+
+        private static Texture2D CreatePlayerMarkerTexture()
+        {
+            const int TexelsPerUnit = 2;
+            const int Resolution = PlayerMarkerSize * TexelsPerUnit;
+            const float RingRadius = 6f;
+            const float TailLength = 15f;
+            var pixels = new Color32[Resolution * Resolution];
+            for (int y = 0; y < Resolution; y++)
+            {
+                for (int x = 0; x < Resolution; x++)
+                {
+                    var offset = new Vector2((x + 0.5f) / TexelsPerUnit - PlayerMarkerSize / 2f,
+                        (y + 0.5f) / TexelsPerUnit - PlayerMarkerSize / 2f);
+                    float ringDistance = Mathf.Abs(offset.magnitude - RingRadius);
+                    float ringAlpha = Mathf.Clamp01((1f - ringDistance) * TexelsPerUnit + 0.5f);
+                    var tailPoint = new Vector2(Mathf.Clamp(offset.x, 0f, TailLength), 0f);
+                    float tailDistance = Vector2.Distance(offset, tailPoint);
+                    float tailFade = 1f - Mathf.InverseLerp(RingRadius, TailLength, offset.x);
+                    float tailAlpha = Mathf.Clamp01((0.65f - tailDistance) * TexelsPerUnit + 0.5f) * tailFade;
+                    byte alpha = (byte)Mathf.RoundToInt(Mathf.Max(ringAlpha, tailAlpha) * 255f);
+                    pixels[y * Resolution + x] = new Color32(255, 255, 255, alpha);
+                }
+            }
+
+            var texture = new Texture2D(Resolution, Resolution, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
         }
 
         private void DrawSelectedTile(Rect view, double scale)

@@ -43,6 +43,7 @@ namespace BattleShip.Navigation
     {
         private NavigationChart chart;
         private ShipMovementController ship;
+        private ShipStatuses shipStatuses;
         private ChartGeoReference geoReference;
         private ChartMarker marker;
 
@@ -52,6 +53,7 @@ namespace BattleShip.Navigation
             Disconnect();
             this.chart = chart;
             this.ship = ship;
+            shipStatuses = ship != null ? ship.GetComponent<ShipStatuses>() : null;
             geoReference = new ChartGeoReference(originLongitude, originLatitude);
             marker = new ChartMarker { Type = ChartMarkerType.PlayerShip };
             if (isActiveAndEnabled)
@@ -75,6 +77,9 @@ namespace BattleShip.Navigation
 
             ship.WorldPositionChanged += UpdatePosition;
             UpdatePosition(ship.WorldPositionX, ship.WorldPositionZ);
+            if (shipStatuses != null)
+                shipStatuses.OnNavigationStatusChanged += OnNavigationStatusChanged;
+            UpdateCourse(shipStatuses != null ? shipStatuses.CurrentCourseDegrees : ship.transform.eulerAngles.y);
             chart.RegisterMarker(marker);
         }
 
@@ -82,6 +87,8 @@ namespace BattleShip.Navigation
         {
             if (ship != null)
                 ship.WorldPositionChanged -= UpdatePosition;
+            if (shipStatuses != null)
+                shipStatuses.OnNavigationStatusChanged -= OnNavigationStatusChanged;
             if (chart != null && marker != null)
                 chart.UnregisterMarker(marker);
         }
@@ -89,6 +96,17 @@ namespace BattleShip.Navigation
         private void UpdatePosition(double x, double z)
         {
             (marker.Longitude, marker.Latitude) = geoReference.ToChartCoordinates(x, z);
+        }
+
+        private void OnNavigationStatusChanged(float speedKnots, float courseDegrees)
+        {
+            UpdateCourse(courseDegrees);
+        }
+
+        private void UpdateCourse(float courseDegrees)
+        {
+            float direction = shipStatuses?.ShipConfig?.MovementDirectionMultiplier ?? 1f;
+            marker.Rotation = courseDegrees + (direction < 0f ? 180f : 0f);
         }
     }
 }
