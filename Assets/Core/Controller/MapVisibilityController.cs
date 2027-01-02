@@ -38,7 +38,12 @@ public sealed class MapVisibilityController : MonoBehaviour
         }
 
         if (playerShip != null)
-            chart.SetOwnShip(playerShip, originLongitude, originLatitude);
+        {
+            ShipMapMarker shipMarker = playerShip.GetComponent<ShipMapMarker>();
+            if (shipMarker == null)
+                shipMarker = playerShip.gameObject.AddComponent<ShipMapMarker>();
+            shipMarker.Initialize(chart, playerShip, originLongitude, originLatitude);
+        }
     }
 
     private void Update()

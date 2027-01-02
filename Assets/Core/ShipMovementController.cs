@@ -60,6 +60,7 @@ public class ShipMovementController : MonoBehaviour
     public float TurnEffectiveness => turnEffectiveness;
     public double WorldPositionX { get; private set; }
     public double WorldPositionZ { get; private set; }
+    public event System.Action<double, double> WorldPositionChanged;
 
     private Vector3 lastAppliedPosition;
 
@@ -120,6 +121,8 @@ public class ShipMovementController : MonoBehaviour
     {
         float deltaTime = Time.deltaTime;
 
+        double previousX = WorldPositionX;
+        double previousZ = WorldPositionZ;
         Vector3 position = transform.position;
         // Учитываем внешнее перемещение корабля, например при смене точки спавна.
         if (position.x != lastAppliedPosition.x)
@@ -130,6 +133,8 @@ public class ShipMovementController : MonoBehaviour
         UpdateSpeed(deltaTime);
         UpdateSteering(deltaTime);
         MoveShip(position, deltaTime);
+        if (WorldPositionX != previousX || WorldPositionZ != previousZ)
+            WorldPositionChanged?.Invoke(WorldPositionX, WorldPositionZ);
         PublishNavigationStatus();
         RefreshRuntimeStatus();
     }
